@@ -994,7 +994,13 @@
 
         val backupFreq by viewModel.autoBackupFrequency.collectAsState()
         val backupUri by viewModel.autoBackupUri.collectAsState()
-        var expandedFreq by remember { mutableStateOf(false) }
+
+        val frequencies = listOf(
+            "Ніколи" to "Автоматичне збереження вимкнено",
+            "Щодня" to "Щодня за наявності змін",
+            "Щотижня" to "Раз на 7 днів",
+            "Щомісяця" to "Раз на 30 днів"
+        )
 
         val folderPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             uri?.let {
@@ -1012,34 +1018,48 @@
 
         SettingsBaseScaffold("Резервне копіювання", onBack) {
             Text(
-                text = "Налаштування автобекапу",
+                text = "Частота бекапу",
                 style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 12.dp, bottom = 8.dp, top = 12.dp)
             )
 
-            ExposedDropdownMenuBox(
-                expanded = expandedFreq,
-                onExpandedChange = { expandedFreq = it }
-            ) {
-                OutlinedTextField(
-                    value = backupFreq,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Частота бекапу") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedFreq) },
-                    modifier = Modifier.fillMaxWidth().menuAnchor(),
-                    shape = RoundedCornerShape(16.dp)
-                )
-                ExposedDropdownMenu(expanded = expandedFreq, onDismissRequest = { expandedFreq = false }) {
-                    listOf("Ніколи", "Щодня", "Щотижня", "Щомісяця").forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option) },
-                            onClick = {
-                                viewModel.setAutoBackupFrequency(option)
-                                expandedFreq = false
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                frequencies.forEachIndexed { index, (option, desc) ->
+                    val selected = option == backupFreq
+
+                    Surface(
+                        onClick = { viewModel.setAutoBackupFrequency(option) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = settingsCardShape(listPosition(index, frequencies.size)),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = selected,
+                                onClick = { viewModel.setAutoBackupFrequency(option) }
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = option,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = desc,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -1092,6 +1112,8 @@
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
