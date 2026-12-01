@@ -825,25 +825,10 @@
         SettingsBaseScaffold("Інтерфейс", onBack) {
             Spacer(modifier = Modifier.height(4.dp))
 
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val useTwoColumns = maxWidth >= 600.dp
-
-                if (useTwoColumns) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        homeSection(Modifier.weight(1f))
-                        cardSection(Modifier.weight(1f))
-                    }
-                } else {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        homeSection(Modifier.fillMaxWidth())
-                        Spacer(modifier = Modifier.height(8.dp))
-                        cardSection(Modifier.fillMaxWidth())
-                    }
-                }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                homeSection(Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(8.dp))
+                cardSection(Modifier.fillMaxWidth())
             }
 
             Spacer(modifier = Modifier.height(24.dp))
