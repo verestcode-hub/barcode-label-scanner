@@ -91,6 +91,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import androidx.compose.ui.res.painterResource
 
 fun saveBitmapToInternalStorage(context: Context, bitmap: Bitmap): String {
     val filename = "IMG_${UUID.randomUUID()}.png"
@@ -969,7 +970,7 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                         ),
                                         leadingIcon = {
                                             Icon(
-                                                imageVector = Icons.Default.QrCodeScanner,
+                                                painter = painterResource(id = R.drawable.ic_barcode_input),
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary
                                             )
@@ -1042,10 +1043,10 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
                                                 Icon(
-                                                    imageVector = Icons.Default.QrCodeScanner,
+                                                    painter = painterResource(id = R.drawable.ic_barcode_scanner_gun),
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(40.dp)
+                                                    modifier = Modifier.size(44.dp)
                                                 )
                                             }
                                         }
