@@ -548,6 +548,82 @@
     }
 
     @Composable
+    fun SettingsSwitchCard(
+        title: String,
+        subtitle: String? = null,
+        icon: ImageVector? = null,
+        checked: Boolean,
+        position: SettingsItemPosition = SettingsItemPosition.SINGLE,
+        onCheckedChange: (Boolean) -> Unit
+    ) {
+        Surface(
+            onClick = { onCheckedChange(!checked) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = settingsCardShape(position),
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                if (icon != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (subtitle != null) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Switch(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange,
+                    thumbContent = {
+                        Icon(
+                            imageVector = if (checked) Icons.Default.Check else Icons.Default.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize)
+                        )
+                    }
+                )
+            }
+        }
+    }
+
+    @Composable
     fun InterfaceSettings(viewModel: ScannerViewModel, onBack: () -> Unit) {
         val showScanButton by viewModel.showScanButton.collectAsState()
         val showMagicButton by viewModel.showMagicButton.collectAsState()
@@ -558,47 +634,88 @@
             onBack()
         }
 
-        SettingsBaseScaffold("Інтерфейс", onBack) {
-            Text(
-                text = "Головний екран",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 12.dp, bottom = 8.dp, top = 12.dp)
-            )
+        val homeSection: @Composable (Modifier) -> Unit = { sectionModifier ->
+            Column(modifier = sectionModifier) {
+                Text(
+                    text = "Головний екран",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 12.dp, bottom = 8.dp, top = 12.dp)
+                )
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsSwitchCard(
-                    title = "Кнопка 'Знайти товар'",
-                    checked = showScanButton,
-                    position = SettingsItemPosition.TOP
-                ) { viewModel.setShowScanButton(it) }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    SettingsSwitchCard(
+                        title = "Кнопка 'Знайти товар'",
+                        subtitle = "Пошук товару на головному екрані",
+                        icon = Icons.Default.Search,
+                        checked = showScanButton,
+                        position = SettingsItemPosition.TOP
+                    ) { viewModel.setShowScanButton(it) }
 
-                SettingsSwitchCard(
-                    title = "Кнопка 'Створити з фото'",
-                    checked = showMagicButton,
-                    position = SettingsItemPosition.BOTTOM
-                ) { viewModel.setShowMagicButton(it) }
+                    SettingsSwitchCard(
+                        title = "Кнопка 'Створити з фото'",
+                        subtitle = "Розпізнавання етикетки через камеру",
+                        icon = Icons.Default.AutoAwesome,
+                        checked = showMagicButton,
+                        position = SettingsItemPosition.BOTTOM
+                    ) { viewModel.setShowMagicButton(it) }
+                }
             }
+        }
 
-            Text(
-                text = "Картка товару",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 12.dp, bottom = 8.dp, top = 20.dp)
-            )
+        val cardSection: @Composable (Modifier) -> Unit = { sectionModifier ->
+            Column(modifier = sectionModifier) {
+                Text(
+                    text = "Картка товару",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 12.dp, bottom = 8.dp, top = 12.dp)
+                )
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsSwitchCard(
-                    title = "Кнопка 'Створити новий'",
-                    checked = showCreateNewBtn,
-                    position = SettingsItemPosition.TOP
-                ) { viewModel.setShowCreateNewBtn(it) }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    SettingsSwitchCard(
+                        title = "Кнопка 'Створити новий'",
+                        subtitle = "Додавання позиції, коли штрих-код не знайдено",
+                        icon = Icons.Default.Add,
+                        checked = showCreateNewBtn,
+                        position = SettingsItemPosition.TOP
+                    ) { viewModel.setShowCreateNewBtn(it) }
 
-                SettingsSwitchCard(
-                    title = "Кнопка 'Сканувати інший'",
-                    checked = showScanAnotherBtn,
-                    position = SettingsItemPosition.BOTTOM
-                ) { viewModel.setShowScanAnotherBtn(it) }
+                    SettingsSwitchCard(
+                        title = "Кнопка 'Сканувати інший'",
+                        subtitle = "Швидкий перехід до наступного сканування",
+                        icon = Icons.Default.QrCodeScanner,
+                        checked = showScanAnotherBtn,
+                        position = SettingsItemPosition.BOTTOM
+                    ) { viewModel.setShowScanAnotherBtn(it) }
+                }
+            }
+        }
+
+        SettingsBaseScaffold("Інтерфейс", onBack) {
+            Spacer(modifier = Modifier.height(4.dp))
+
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val useTwoColumns = maxWidth >= 600.dp
+
+                if (useTwoColumns) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        homeSection(Modifier.weight(1f))
+                        cardSection(Modifier.weight(1f))
+                    }
+                } else {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        homeSection(Modifier.fillMaxWidth())
+                        Spacer(modifier = Modifier.height(8.dp))
+                        cardSection(Modifier.fillMaxWidth())
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
