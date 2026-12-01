@@ -1089,13 +1089,13 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                 }
 
                                                 // СИСТЕМНІ ДАНІ (Розтягуються на всю ширину стовпця/екрану)
-                                                Card(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                                                ) {
-                                                    Column(modifier = Modifier.padding(16.dp)) {
-                                                        if (isEditing) {
+                                                if (isEditing) {
+                                                    Card(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                                    ) {
+                                                        Column(modifier = Modifier.padding(16.dp)) {
                                                             var nameInput by remember(product.barcode) { mutableStateOf(product.name) }
                                                             var pluInput by remember(product.barcode) { mutableStateOf(product.plu) }
                                                             var dateInput by remember(product.barcode) { mutableStateOf(product.useByDate) }
@@ -1158,43 +1158,37 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                                 }
                                                             }
                                                             Spacer(modifier = Modifier.height(16.dp))
-                                                            Button(
-                                                                onClick = {
-                                                                    viewModel.updateProductDetails(nameInput, pluInput, dateInput, groupInput)
-                                                                    isEditing = false
-                                                                    rootFocusRequester.requestFocus()
-                                                                    keyboardController?.hide()
-                                                                }
-                                                            ) {
-                                                                Text("Зберегти зміни")
-                                                            }
-                                                        } else {
                                                             Row(
                                                                 modifier = Modifier.fillMaxWidth(),
                                                                 horizontalArrangement = Arrangement.SpaceBetween
                                                             ) {
-                                                                Text(text = "Системні дані:", fontWeight = FontWeight.Bold)
-
-                                                                if (productsToShow.size == 1) {
-                                                                    Button(
-                                                                        onClick = { isEditing = true },
-                                                                        colors = ButtonDefaults.buttonColors(
-                                                                            containerColor = MaterialTheme.colorScheme.secondary,
-                                                                            contentColor = MaterialTheme.colorScheme.onSecondary
-                                                                        )
-                                                                    ) {
-                                                                        Text("Редагувати")
+                                                                TextButton(onClick = {
+                                                                    isEditing = false
+                                                                    rootFocusRequester.requestFocus()
+                                                                    keyboardController?.hide()
+                                                                }) {
+                                                                    Text("Скасувати")
+                                                                }
+                                                                Button(
+                                                                    onClick = {
+                                                                        viewModel.updateProductDetails(nameInput, pluInput, dateInput, groupInput)
+                                                                        isEditing = false
+                                                                        rootFocusRequester.requestFocus()
+                                                                        keyboardController?.hide()
                                                                     }
+                                                                ) {
+                                                                    Text("Зберегти зміни")
                                                                 }
                                                             }
-                                                            Spacer(modifier = Modifier.height(8.dp))
-                                                            Text(text = "Клієнт: ${product.groupPlu.ifEmpty { "Не вказано" }}")
-                                                            Text(text = "Назва: ${product.name.ifEmpty { "Без назви" }}")
-                                                            Text(text = "Код: ${product.barcode}")
-                                                            Text(text = "PLU: ${product.plu.ifEmpty { "Не вказано" }}")
-                                                            Text(text = "Дата придатності: ${product.useByDate.ifEmpty { "Не вказано" }}")
                                                         }
                                                     }
+                                                } else {
+                                                    ExpandableSystemDataCard(
+                                                        product = product,
+                                                        showEditButton = productsToShow.size == 1,
+                                                        initiallyExpanded = productsToShow.size > 1,
+                                                        onEditClick = { isEditing = true }
+                                                    )
                                                 }
 
                                                 Spacer(modifier = Modifier.height(16.dp))
@@ -1679,7 +1673,9 @@ fun ColumnMapper(label: String, headers: List<String>, selectedIndex: Int, onSel
 @Composable
 fun ExcelPreviewTable(headers: List<String>, previewData: List<List<String>>) {
     var isFullscreen by rememberSaveable { mutableStateOf(false) }
-    val tableContent = @Composable {
+
+    @Composable
+    fun RenderTable(rows: List<List<String>>) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1691,7 +1687,7 @@ fun ExcelPreviewTable(headers: List<String>, previewData: List<List<String>>) {
             headers.forEachIndexed { colIndex, headerText ->
                 Column(
                     modifier = Modifier
-                        .widthIn(min = 120.dp, max = 200.dp)
+                        .widthIn(min = 120.dp, max = 220.dp)
                         .background(MaterialTheme.colorScheme.surface)
                 ) {
                     Box(
@@ -1708,7 +1704,7 @@ fun ExcelPreviewTable(headers: List<String>, previewData: List<List<String>>) {
                         )
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
-                    previewData.forEach { row ->
+                    rows.forEach { row ->
                         Box(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                             val cellText = if (colIndex < row.size) row[colIndex] else ""
                             Text(
@@ -1731,38 +1727,52 @@ fun ExcelPreviewTable(headers: List<String>, previewData: List<List<String>>) {
             }
         }
     }
+
+    val compactRows = remember(previewData) { previewData.take(5) }
+
     Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = "Попередній перегляд файлу:", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                text = "Попередній перегляд (перші ${compactRows.size} рядків):",
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
             IconButton(onClick = { isFullscreen = true }) {
                 Icon(Icons.Default.Fullscreen, "На весь екран")
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        tableContent()
+        RenderTable(rows = compactRows)
     }
+
     if (isFullscreen) {
         Dialog(
             onDismissRequest = { isFullscreen = false },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(
-                modifier = Modifier.fillMaxSize().padding(12.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.background
             ) {
-                Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Попередній перегляд",
+                            text = "Повний перегляд файлу (усього ${previewData.size} рядків)",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -1772,7 +1782,14 @@ fun ExcelPreviewTable(headers: List<String>, previewData: List<List<String>>) {
                         }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    tableContent()
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        RenderTable(rows = previewData)
+                    }
                 }
             }
         }
