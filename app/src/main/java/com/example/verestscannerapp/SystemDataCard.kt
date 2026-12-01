@@ -47,13 +47,15 @@ fun ExpandableSystemDataCard(
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
 
-    val cardBg = Color(0xFFF2EAE0)
-    val cardBorder = Color(0xFFDDD2C4)
-    val tileBg = Color(0xFFE7DDD0)
-    val textPrimary = Color(0xFF2B1214)
-    val textSecondary = Color(0xFF7A6A63)
-    val accentBurgundy = Color(0xFF6B121C)
-    val editButtonBg = Color(0xFFF3D078)
+    // Кольори з поточної теми (Верест / Світла / Темна / Системна)
+    val cardBg = MaterialTheme.colorScheme.surfaceVariant
+    val cardBorder = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+    val tileBg = MaterialTheme.colorScheme.surface
+    val textPrimary = MaterialTheme.colorScheme.onSurface
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val accentColor = MaterialTheme.colorScheme.primary
+    val editButtonBg = MaterialTheme.colorScheme.secondary
+    val editButtonContent = MaterialTheme.colorScheme.onSecondary
 
     Surface(
         modifier = modifier
@@ -64,7 +66,7 @@ fun ExpandableSystemDataCard(
         border = BorderStroke(1.dp, cardBorder)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-
+            // Шапка-акордеон
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -77,7 +79,7 @@ fun ExpandableSystemDataCard(
                     Icon(
                         imageVector = Icons.Outlined.Info,
                         contentDescription = null,
-                        tint = accentBurgundy,
+                        tint = accentColor,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -97,6 +99,7 @@ fun ExpandableSystemDataCard(
                 )
             }
 
+            // Розгорнутий вміст
             AnimatedVisibility(visible = isExpanded) {
                 Column(
                     modifier = Modifier
@@ -113,7 +116,7 @@ fun ExpandableSystemDataCard(
                     ) {
                         val isLongName = product.name.length > 30
                         Text(
-                            text = product.name,
+                            text = product.name.ifBlank { "Без назви" },
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(end = 8.dp),
@@ -138,7 +141,7 @@ fun ExpandableSystemDataCard(
                                     Icon(
                                         imageVector = Icons.Default.Edit,
                                         contentDescription = "Редагувати",
-                                        tint = textPrimary,
+                                        tint = editButtonContent,
                                         modifier = Modifier.size(15.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -146,7 +149,7 @@ fun ExpandableSystemDataCard(
                                         text = "Редагувати",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = textPrimary
+                                        color = editButtonContent
                                     )
                                 }
                             }
@@ -155,9 +158,10 @@ fun ExpandableSystemDataCard(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
+                    // Бейдж клієнта
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFFFAF7F2)
+                        color = tileBg
                     ) {
                         Text(
                             text = "Клієнт: ${product.groupPlu.ifBlank { "Не вказано" }}",
@@ -170,6 +174,7 @@ fun ExpandableSystemDataCard(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
+                    // Плитки PLU та Термін
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -194,13 +199,14 @@ fun ExpandableSystemDataCard(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
+                    // Рядок зі штрих-кодом
                     Surface(
                         onClick = {
                             clipboardManager.setText(AnnotatedString(product.barcode))
                             Toast.makeText(context, "Код скопійовано", Toast.LENGTH_SHORT).show()
                         },
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFFAF7F2),
+                        color = tileBg,
                         border = BorderStroke(1.dp, cardBorder)
                     ) {
                         Row(
@@ -220,7 +226,7 @@ fun ExpandableSystemDataCard(
                             Text(
                                 text = "Копіювати",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = accentBurgundy,
+                                color = accentColor,
                                 fontWeight = FontWeight.Bold
                             )
                         }

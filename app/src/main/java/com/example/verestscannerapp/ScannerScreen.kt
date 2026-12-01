@@ -20,11 +20,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -36,11 +37,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -50,9 +54,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -90,7 +91,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
-import androidx.compose.foundation.horizontalScroll
 
 fun saveBitmapToInternalStorage(context: Context, bitmap: Bitmap): String {
     val filename = "IMG_${UUID.randomUUID()}.png"
@@ -364,15 +364,17 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
 
     val photoPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let {
-            val options = CropImageContractOptions(it, CropImageOptions(
-                fixAspectRatio = false,
-                imageSourceIncludeCamera = false,
-                outputCompressFormat = Bitmap.CompressFormat.PNG,
-
-                borderLineColor = android.graphics.Color.BLACK,
-                borderCornerColor = android.graphics.Color.BLACK,
-                guidelinesColor = android.graphics.Color.BLACK
-            ))
+            val options = CropImageContractOptions(
+                it,
+                CropImageOptions(
+                    fixAspectRatio = false,
+                    imageSourceIncludeCamera = false,
+                    outputCompressFormat = Bitmap.CompressFormat.PNG,
+                    borderLineColor = android.graphics.Color.BLACK,
+                    borderCornerColor = android.graphics.Color.BLACK,
+                    guidelinesColor = android.graphics.Color.BLACK
+                )
+            )
             imageCropLauncher.launch(options)
         }
     }
@@ -383,15 +385,17 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
         if (success) {
             tempImageFile?.let { file ->
                 val uri = Uri.fromFile(file)
-                val options = CropImageContractOptions(uri, CropImageOptions(
-                    fixAspectRatio = false,
-                    imageSourceIncludeCamera = false,
-                    outputCompressFormat = Bitmap.CompressFormat.PNG,
-
-                    borderLineColor = android.graphics.Color.BLACK,
-                    borderCornerColor = android.graphics.Color.BLACK,
-                    guidelinesColor = android.graphics.Color.BLACK
-                ))
+                val options = CropImageContractOptions(
+                    uri,
+                    CropImageOptions(
+                        fixAspectRatio = false,
+                        imageSourceIncludeCamera = false,
+                        outputCompressFormat = Bitmap.CompressFormat.PNG,
+                        borderLineColor = android.graphics.Color.BLACK,
+                        borderCornerColor = android.graphics.Color.BLACK,
+                        guidelinesColor = android.graphics.Color.BLACK
+                    )
+                )
                 imageCropLauncher.launch(options)
             }
         }
@@ -636,12 +640,14 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                     ) {
                                         RadioButton(selected = currentTheme == mode, onClick = null)
                                         Spacer(modifier = Modifier.width(16.dp))
-                                        Text(when (mode) {
-                                            ThemeMode.SYSTEM -> "Системна"
-                                            ThemeMode.VEREST -> "Верест"
-                                            ThemeMode.LIGHT -> "Світла"
-                                            ThemeMode.DARK -> "Темна"
-                                        })
+                                        Text(
+                                            when (mode) {
+                                                ThemeMode.SYSTEM -> "Системна"
+                                                ThemeMode.VEREST -> "Верест"
+                                                ThemeMode.LIGHT -> "Світла"
+                                                ThemeMode.DARK -> "Темна"
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -748,12 +754,14 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                             ListItem(
                                 headlineContent = { Text("Тема") },
                                 supportingContent = {
-                                    Text(when(currentTheme) {
-                                        ThemeMode.SYSTEM -> "Системна";
-                                        ThemeMode.VEREST -> "Верест";
-                                        ThemeMode.LIGHT -> "Світла";
-                                        ThemeMode.DARK -> "Темна"
-                                    })
+                                    Text(
+                                        when (currentTheme) {
+                                            ThemeMode.SYSTEM -> "Системна"
+                                            ThemeMode.VEREST -> "Верест"
+                                            ThemeMode.LIGHT -> "Світла"
+                                            ThemeMode.DARK -> "Темна"
+                                        }
+                                    )
                                 },
                                 colors = ListItemDefaults.colors(
                                     containerColor = Color.Transparent,
@@ -772,7 +780,11 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                         onCheckedChange = { isCardEditMode = it }
                                     )
                                 },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent, headlineColor = MaterialTheme.colorScheme.primary, supportingColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)),
+                                colors = ListItemDefaults.colors(
+                                    containerColor = Color.Transparent,
+                                    headlineColor = MaterialTheme.colorScheme.primary,
+                                    supportingColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                                ),
                                 modifier = Modifier.clickable { isCardEditMode = !isCardEditMode }
                             )
 
@@ -785,7 +797,11 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                         onCheckedChange = { viewModel.setResolveWithDialog(it) }
                                     )
                                 },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent, headlineColor = MaterialTheme.colorScheme.primary, supportingColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)),
+                                colors = ListItemDefaults.colors(
+                                    containerColor = Color.Transparent,
+                                    headlineColor = MaterialTheme.colorScheme.primary,
+                                    supportingColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                                ),
                                 modifier = Modifier.clickable { viewModel.setResolveWithDialog(!resolveWithDialog) }
                             )
 
@@ -866,7 +882,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                 .fillMaxSize()
                                 .padding(paddingValues)
                                 .imePadding()
-                                .verticalScroll(rememberScrollState())
                                 .padding(16.dp)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
@@ -899,13 +914,31 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                 .focusable(),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            val inputModifier = Modifier
+                                .widthIn(max = 560.dp)
+                                .fillMaxWidth()
 
                             if (isManualInputMode) {
                                 OutlinedTextField(
                                     value = scanInput,
                                     onValueChange = { viewModel.updateScanInput(it) },
-                                    modifier = Modifier.fillMaxWidth().focusRequester(manualFocusRequester),
+                                    modifier = inputModifier.focusRequester(manualFocusRequester),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                                    ),
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.QrCodeScanner,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    },
                                     label = { Text("Введіть штрих-код вручну") },
+                                    singleLine = true,
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                     keyboardActions = KeyboardActions(
                                         onDone = {
@@ -923,71 +956,43 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                     }
                                 )
                             } else {
-                                Box(modifier = Modifier.fillMaxWidth()) {
+                                Box(modifier = inputModifier) {
                                     OutlinedTextField(
                                         value = scanInput,
                                         onValueChange = {},
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text("Очікується ввід штрих-коду...") },
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                                        ),
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.QrCodeScanner,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        },
+                                        placeholder = {
+                                            Text(
+                                                text = "Очікується ввід штрих-коду...",
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        },
+                                        singleLine = true,
                                         readOnly = true
                                     )
-                                    Box(modifier = Modifier.matchParentSize().clickable { viewModel.setIsManualInputMode(true) })
+                                    Box(
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .clickable { viewModel.setIsManualInputMode(true) }
+                                    )
                                 }
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
-
-                            if (isMagicScanning) {
-                                Spacer(modifier = Modifier.height(16.dp))
-                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text("Розпізнавання етикетки...", style = MaterialTheme.typography.bodyLarge)
-                            } else if (scannedProduct == null && lastScannedBarcode == null && conflictProducts.isEmpty()) {
-                                if (showScanButton) {
-                                    Button(
-                                        onClick = {
-                                            viewModel.setIsCreating(false)
-                                            scanner.startScan().addOnSuccessListener { barcode ->
-                                                barcode.rawValue?.let { viewModel.processBarcode(it) }
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                        )
-                                    ) {
-                                        Icon(Icons.Default.Search, null, modifier = Modifier.size(24.dp))
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Знайти товар", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                if (showScanButton && showMagicButton) {
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                }
-                                if (showMagicButton) {
-                                    Button(
-                                        onClick = {
-                                            val file = File(context.filesDir, "smart_ocr_${UUID.randomUUID()}.jpg")
-                                            smartOcrFile = file
-                                            val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
-                                            smartOcrCameraLauncher.launch(uri)
-                                        },
-                                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.secondary,
-                                            contentColor = MaterialTheme.colorScheme.onSecondary
-                                        )
-                                    ) {
-                                        Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(24.dp))
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Створити з фото етикетки", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                if (showScanButton || showMagicButton) {
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                }
-                            }
 
                             saveStatus?.let {
                                 Text(
@@ -1004,603 +1009,827 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                 listOfNotNull(scannedProduct)
                             }
 
-                            if (productsToShow.isNotEmpty()) {
-
-                                // ГЛОБАЛЬНА КНОПКА СКАСУВАННЯ ТА ТЕКСТ (ТІЛЬКИ ДЛЯ ДЕКІЛЬКОХ КАРТОК)
-                                if (productsToShow.size > 1) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
+                            if (isMagicScanning) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                                        Spacer(modifier = Modifier.height(16.dp))
                                         Text(
-                                            text = "Увага: Знайдено ${productsToShow.size} збіги!",
-                                            color = MaterialTheme.colorScheme.error,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            modifier = Modifier.weight(1f)
+                                            text = "Розпізнавання етикетки...",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onBackground
                                         )
-                                        TextButton(
-                                            onClick = {
-                                                viewModel.clearCurrentProduct()
-                                                rootFocusRequester.requestFocus()
-                                            }
+                                    }
+                                }
+                            } else if (scannedProduct == null && lastScannedBarcode == null && conflictProducts.isEmpty()) {
+                                // Центр екрана — чистий індикатор сканера
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Surface(
+                                            modifier = Modifier.size(88.dp),
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.surfaceVariant
                                         ) {
-                                            Text("Скасувати", color = MaterialTheme.colorScheme.error)
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Default.QrCodeScanner,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(40.dp)
+                                                )
+                                            }
                                         }
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Text(
+                                            text = "Візьміть сканер і відскануйте етикетку",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center
+                                        )
                                     }
                                 }
 
-                                // РОЗУМНИЙ СКРОЛ: Вмикається ТІЛЬКИ якщо товарів 3 або більше
-                                val useScroll = productsToShow.size > 2
-                                val rowScrollState = rememberScrollState()
-                                val rowModifier = if (useScroll) {
-                                    Modifier.fillMaxWidth().horizontalScroll(rowScrollState)
-                                } else {
-                                    Modifier.fillMaxWidth()
-                                }
+                                // Нижня зона кнопок (стовпчик на телефоні, рядок на Redmi Pad)
+                                if (showScanButton || showMagicButton) {
+                                    BoxWithConstraints(
+                                        modifier = Modifier
+                                            .widthIn(max = 640.dp)
+                                            .fillMaxWidth()
+                                            .padding(bottom = 8.dp)
+                                    ) {
+                                        val isTabletWidth = maxWidth >= 520.dp
 
-                                Row(
-                                    modifier = rowModifier,
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    productsToShow.forEach { product ->
-                                        key(product.barcode, product.plu) {
-                                            var isEditing by remember { mutableStateOf(false) }
-
-                                            // Якщо скролу немає (1-2 товари) - вони ділять екран навпіл через weight(1f)
-                                            val columnModifier = if (useScroll) {
-                                                Modifier.width(380.dp)
-                                            } else {
-                                                Modifier.weight(1f)
+                                        val scanBtn: @Composable (Modifier) -> Unit = { btnModifier ->
+                                            Button(
+                                                onClick = {
+                                                    viewModel.setIsCreating(false)
+                                                    scanner.startScan().addOnSuccessListener { barcode ->
+                                                        barcode.rawValue?.let { viewModel.processBarcode(it) }
+                                                    }
+                                                },
+                                                modifier = btnModifier.height(56.dp),
+                                                shape = RoundedCornerShape(16.dp),
+                                                elevation = ButtonDefaults.buttonElevation(
+                                                    defaultElevation = 3.dp,
+                                                    pressedElevation = 1.dp
+                                                ),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.primary,
+                                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                                )
+                                            ) {
+                                                Icon(Icons.Default.Search, null, modifier = Modifier.size(22.dp))
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text("Знайти товар", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                             }
+                                        }
 
-                                            Column(modifier = columnModifier) {
+                                        val magicBtn: @Composable (Modifier) -> Unit = { btnModifier ->
+                                            OutlinedButton(
+                                                onClick = {
+                                                    val file = File(context.filesDir, "smart_ocr_${UUID.randomUUID()}.jpg")
+                                                    smartOcrFile = file
+                                                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                                                        context,
+                                                        "${context.packageName}.provider",
+                                                        file
+                                                    )
+                                                    smartOcrCameraLauncher.launch(uri)
+                                                },
+                                                modifier = btnModifier.height(56.dp),
+                                                shape = RoundedCornerShape(16.dp),
+                                                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary),
+                                                colors = ButtonDefaults.outlinedButtonColors(
+                                                    containerColor = MaterialTheme.colorScheme.surface,
+                                                    contentColor = MaterialTheme.colorScheme.primary
+                                                )
+                                            ) {
+                                                Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(22.dp))
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text("Створити з фото етикетки", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
 
-                                                // ЛОГІКА КНОПОК
-                                                if (productsToShow.size > 1) {
-                                                    Button(
-                                                        onClick = {
-                                                            viewModel.resolveConflict(product)
-                                                            rootFocusRequester.requestFocus()
-                                                            keyboardController?.hide()
-                                                        },
-                                                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-                                                    ) {
-                                                        Icon(Icons.Default.Check, null, modifier = Modifier.size(18.dp))
-                                                        Spacer(modifier = Modifier.width(8.dp))
-                                                        Text("Обрати цей товар")
+                                        if (isTabletWidth && showScanButton && showMagicButton) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                            ) {
+                                                scanBtn(Modifier.weight(1f))
+                                                magicBtn(Modifier.weight(1f))
+                                            }
+                                        } else {
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                if (showScanButton) scanBtn(Modifier.fillMaxWidth())
+                                                if (showMagicButton) magicBtn(Modifier.fillMaxWidth())
+                                            }
+                                        }
+                                    }
+                                }
+                            } else if (productsToShow.isNotEmpty() || lastScannedBarcode != null) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .verticalScroll(rememberScrollState()),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    if (productsToShow.isNotEmpty()) {
+
+                                        // ГЛОБАЛЬНА КНОПКА СКАСУВАННЯ ТА ТЕКСТ (ТІЛЬКИ ДЛЯ ДЕКІЛЬКОХ КАРТОК)
+                                        if (productsToShow.size > 1) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "Увага: Знайдено ${productsToShow.size} збіги!",
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                TextButton(
+                                                    onClick = {
+                                                        viewModel.clearCurrentProduct()
+                                                        rootFocusRequester.requestFocus()
                                                     }
-                                                } else {
-                                                    OutlinedButton(
-                                                        onClick = {
-                                                            viewModel.clearCurrentProduct()
-                                                            if (isViewingFromInventory) {
-                                                                currentMainScreen = "INVENTORY"
-                                                            } else {
-                                                                rootFocusRequester.requestFocus()
-                                                            }
-                                                        },
-                                                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-                                                    ) {
-                                                        Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
-                                                        Spacer(modifier = Modifier.width(8.dp))
-                                                        Text(if (isViewingFromInventory) "Повернутися в інвентар" else "Закрити картку товару")
-                                                    }
+                                                ) {
+                                                    Text("Скасувати", color = MaterialTheme.colorScheme.error)
                                                 }
+                                            }
+                                        }
 
-                                                // СИСТЕМНІ ДАНІ (Розтягуються на всю ширину стовпця/екрану)
-                                                if (isEditing) {
-                                                    Card(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                                                    ) {
-                                                        Column(modifier = Modifier.padding(16.dp)) {
-                                                            var nameInput by remember(product.barcode) { mutableStateOf(product.name) }
-                                                            var pluInput by remember(product.barcode) { mutableStateOf(product.plu) }
-                                                            var dateInput by remember(product.barcode) { mutableStateOf(product.useByDate) }
-                                                            var groupInput by remember(product.barcode) { mutableStateOf(product.groupPlu) }
+                                        // РОЗУМНИЙ СКРОЛ: Вмикається ТІЛЬКИ якщо товарів 3 або більше
+                                        val useScroll = productsToShow.size > 2
+                                        val rowScrollState = rememberScrollState()
+                                        val rowModifier = if (useScroll) {
+                                            Modifier.fillMaxWidth().horizontalScroll(rowScrollState)
+                                        } else {
+                                            Modifier.fillMaxWidth()
+                                        }
 
-                                                            val networks by viewModel.customNetworks.collectAsState()
-                                                            var expandedNetwork by remember { mutableStateOf(false) }
+                                        Row(
+                                            modifier = rowModifier,
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        ) {
+                                            productsToShow.forEach { product ->
+                                                key(product.barcode, product.plu) {
+                                                    var isEditing by remember { mutableStateOf(false) }
 
-                                                            OutlinedTextField(
-                                                                value = nameInput,
-                                                                onValueChange = { nameInput = it },
-                                                                label = { Text("Назва товару") },
-                                                                modifier = Modifier.fillMaxWidth()
-                                                            )
-                                                            Spacer(modifier = Modifier.height(8.dp))
-                                                            OutlinedTextField(
-                                                                value = pluInput,
-                                                                onValueChange = { pluInput = it },
-                                                                label = { Text("Код PLU") },
-                                                                modifier = Modifier.fillMaxWidth()
-                                                            )
-                                                            Spacer(modifier = Modifier.height(8.dp))
-                                                            OutlinedTextField(
-                                                                value = dateInput,
-                                                                onValueChange = { dateInput = it },
-                                                                label = { Text("Термін придатності") },
-                                                                modifier = Modifier.fillMaxWidth()
-                                                            )
-                                                            Spacer(modifier = Modifier.height(8.dp))
+                                                    // Якщо скролу немає (1-2 товари) - вони ділять екран навпіл через weight(1f)
+                                                    val columnModifier = if (useScroll) {
+                                                        Modifier.width(380.dp)
+                                                    } else {
+                                                        Modifier.weight(1f)
+                                                    }
 
-                                                            ExposedDropdownMenuBox(
-                                                                expanded = expandedNetwork,
-                                                                onExpandedChange = {
-                                                                    expandedNetwork = it
-                                                                    if (it) keyboardController?.hide()
-                                                                }
-                                                            ) {
-                                                                OutlinedTextField(
-                                                                    value = groupInput,
-                                                                    onValueChange = { groupInput = it },
-                                                                    label = { Text("Клієнт") },
-                                                                    readOnly = expandedNetwork,
-                                                                    modifier = Modifier.fillMaxWidth().menuAnchor(),
-                                                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedNetwork) },
-                                                                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
-                                                                )
-                                                                ExposedDropdownMenu(
-                                                                    expanded = expandedNetwork,
-                                                                    onDismissRequest = { expandedNetwork = false }
-                                                                ) {
-                                                                    networks.forEach { selectionOption ->
-                                                                        DropdownMenuItem(
-                                                                            text = { Text(selectionOption) },
-                                                                            onClick = {
-                                                                                groupInput = selectionOption
-                                                                                expandedNetwork = false
-                                                                            }
-                                                                        )
-                                                                    }
-                                                                }
-                                                            }
-                                                            Spacer(modifier = Modifier.height(16.dp))
-                                                            Row(
-                                                                modifier = Modifier.fillMaxWidth(),
-                                                                horizontalArrangement = Arrangement.SpaceBetween
-                                                            ) {
-                                                                TextButton(onClick = {
-                                                                    isEditing = false
+                                                    Column(modifier = columnModifier) {
+
+                                                        // ЛОГІКА КНОПОК
+                                                        if (productsToShow.size > 1) {
+                                                            Button(
+                                                                onClick = {
+                                                                    viewModel.resolveConflict(product)
                                                                     rootFocusRequester.requestFocus()
                                                                     keyboardController?.hide()
-                                                                }) {
-                                                                    Text("Скасувати")
-                                                                }
-                                                                Button(
-                                                                    onClick = {
-                                                                        viewModel.updateProductDetails(nameInput, pluInput, dateInput, groupInput)
-                                                                        isEditing = false
+                                                                },
+                                                                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                                                            ) {
+                                                                Icon(Icons.Default.Check, null, modifier = Modifier.size(18.dp))
+                                                                Spacer(modifier = Modifier.width(8.dp))
+                                                                Text("Обрати цей товар")
+                                                            }
+                                                        } else {
+                                                            OutlinedButton(
+                                                                onClick = {
+                                                                    viewModel.clearCurrentProduct()
+                                                                    if (isViewingFromInventory) {
+                                                                        currentMainScreen = "INVENTORY"
+                                                                    } else {
                                                                         rootFocusRequester.requestFocus()
-                                                                        keyboardController?.hide()
                                                                     }
-                                                                ) {
-                                                                    Text("Зберегти зміни")
-                                                                }
+                                                                },
+                                                                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                                                            ) {
+                                                                Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
+                                                                Spacer(modifier = Modifier.width(8.dp))
+                                                                Text(if (isViewingFromInventory) "Повернутися в інвентар" else "Закрити картку товару")
                                                             }
                                                         }
-                                                    }
-                                                } else {
-                                                    ExpandableSystemDataCard(
-                                                        product = product,
-                                                        showEditButton = productsToShow.size == 1,
-                                                        initiallyExpanded = productsToShow.size > 1,
-                                                        onEditClick = { isEditing = true }
-                                                    )
-                                                }
 
-                                                Spacer(modifier = Modifier.height(16.dp))
+                                                        // СИСТЕМНІ ДАНІ
+                                                        if (isEditing) {
+                                                            Card(
+                                                                modifier = Modifier.fillMaxWidth(),
+                                                                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                                                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                                            ) {
+                                                                Column(modifier = Modifier.padding(16.dp)) {
+                                                                    var nameInput by remember(product.barcode) { mutableStateOf(product.name) }
+                                                                    var pluInput by remember(product.barcode) { mutableStateOf(product.plu) }
+                                                                    var dateInput by remember(product.barcode) { mutableStateOf(product.useByDate) }
+                                                                    var groupInput by remember(product.barcode) { mutableStateOf(product.groupPlu) }
 
-                                                // КАРТКА ЕТИКЕТКИ: Центрована, максимальна ширина 420.dp
-                                                Box(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Card(
-                                                        modifier = Modifier
-                                                            .widthIn(max = 420.dp)
-                                                            .fillMaxWidth(),
-                                                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                                                        border = BorderStroke(2.dp, Color.Black),
-                                                        shape = RoundedCornerShape(8.dp)
-                                                    ) {
-                                                        Column(
-                                                            modifier = Modifier.padding(16.dp),
-                                                            horizontalAlignment = Alignment.CenterHorizontally
-                                                        ) {
-                                                            if (isCardEditMode) {
-                                                                Row(
-                                                                    modifier = Modifier.fillMaxWidth(),
-                                                                    horizontalArrangement = Arrangement.End
-                                                                ) {
-                                                                    IconButton(
-                                                                        onClick = { showLayoutSettings = true },
-                                                                        modifier = Modifier.size(32.dp)
+                                                                    val networks by viewModel.customNetworks.collectAsState()
+                                                                    var expandedNetwork by remember { mutableStateOf(false) }
+
+                                                                    OutlinedTextField(
+                                                                        value = nameInput,
+                                                                        onValueChange = { nameInput = it },
+                                                                        label = { Text("Назва товару") },
+                                                                        modifier = Modifier.fillMaxWidth()
+                                                                    )
+                                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                                    OutlinedTextField(
+                                                                        value = pluInput,
+                                                                        onValueChange = { pluInput = it },
+                                                                        label = { Text("Код PLU") },
+                                                                        modifier = Modifier.fillMaxWidth()
+                                                                    )
+                                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                                    OutlinedTextField(
+                                                                        value = dateInput,
+                                                                        onValueChange = { dateInput = it },
+                                                                        label = { Text("Термін придатності") },
+                                                                        modifier = Modifier.fillMaxWidth()
+                                                                    )
+                                                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                                                    ExposedDropdownMenuBox(
+                                                                        expanded = expandedNetwork,
+                                                                        onExpandedChange = {
+                                                                            expandedNetwork = it
+                                                                            if (it) keyboardController?.hide()
+                                                                        }
                                                                     ) {
-                                                                        Icon(Icons.Default.Settings, "Налаштувати макет", tint = Color.Gray)
-                                                                    }
-                                                                }
-                                                            }
-
-                                                            val displayName = if (isLabelNameCaps) {
-                                                                product.name.ifEmpty { "БЕЗ НАЗВИ" }.uppercase()
-                                                            } else {
-                                                                product.name.ifEmpty { "Без назви" }
-                                                            }
-
-                                                            Text(
-                                                                text = displayName,
-                                                                style = MaterialTheme.typography.titleLarge.copy(
-                                                                    fontWeight = FontWeight.Black,
-                                                                    fontSize = labelNameSize.sp,
-                                                                    lineHeight = labelLineHeight.sp
-                                                                ),
-                                                                color = Color.Black,
-                                                                textAlign = TextAlign.Center,
-                                                                modifier = Modifier.fillMaxWidth()
-                                                            )
-
-                                                            Spacer(modifier = Modifier.height(16.dp))
-
-                                                            if (product.imageHistory.isNotEmpty()) {
-                                                                val initialPage = product.imageHistory.indexOf(product.imagePath).coerceAtLeast(0)
-                                                                val pagerState = rememberPagerState(
-                                                                    initialPage = initialPage,
-                                                                    pageCount = { product.imageHistory.size }
-                                                                )
-
-                                                                LaunchedEffect(product.imagePath, product.imageHistory.size) {
-                                                                    val targetPage = product.imageHistory.indexOf(product.imagePath).coerceAtLeast(0)
-                                                                    if (pagerState.currentPage != targetPage) {
-                                                                        pagerState.animateScrollToPage(targetPage)
-                                                                    }
-                                                                }
-
-                                                                HorizontalPager(
-                                                                    state = pagerState,
-                                                                    modifier = Modifier.fillMaxWidth().height(380.dp),
-                                                                    userScrollEnabled = true
-                                                                ) { page ->
-                                                                    val photoUri = product.imageHistory[page]
-                                                                    val savedTransform = remember(photoUri) { getImageTransformLocally(context, photoUri) }
-                                                                    var scale by remember(photoUri) { mutableFloatStateOf(savedTransform.first) }
-                                                                    var offsetX by remember(photoUri) { mutableFloatStateOf(savedTransform.second) }
-                                                                    var offsetY by remember(photoUri) { mutableFloatStateOf(savedTransform.third) }
-                                                                    var isZoomMode by remember { mutableStateOf(false) }
-
-                                                                    Box(
-                                                                        modifier = Modifier
-                                                                            .fillMaxSize()
-                                                                            .background(Color.White)
-                                                                            .clip(RoundedCornerShape(8.dp))
-                                                                            .pointerInput(isZoomMode) {
-                                                                                if (isZoomMode) {
-                                                                                    detectTransformGestures { _, pan, zoom, _ ->
-                                                                                        scale = (scale * zoom).coerceIn(0.3f, 5f)
-                                                                                        val maxX = (size.width * kotlin.math.abs(scale - 1)) / 2
-                                                                                        val maxY = (size.height * kotlin.math.abs(scale - 1)) / 2
-                                                                                        offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
-                                                                                        offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
+                                                                        OutlinedTextField(
+                                                                            value = groupInput,
+                                                                            onValueChange = { groupInput = it },
+                                                                            label = { Text("Клієнт") },
+                                                                            readOnly = expandedNetwork,
+                                                                            modifier = Modifier.fillMaxWidth().menuAnchor(),
+                                                                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedNetwork) },
+                                                                            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
+                                                                        )
+                                                                        ExposedDropdownMenu(
+                                                                            expanded = expandedNetwork,
+                                                                            onDismissRequest = { expandedNetwork = false }
+                                                                        ) {
+                                                                            networks.forEach { selectionOption ->
+                                                                                DropdownMenuItem(
+                                                                                    text = { Text(selectionOption) },
+                                                                                    onClick = {
+                                                                                        groupInput = selectionOption
+                                                                                        expandedNetwork = false
                                                                                     }
-                                                                                } else {
-                                                                                    detectTapGestures(onLongPress = { isZoomMode = true })
-                                                                                }
-                                                                            },
-                                                                        contentAlignment = Alignment.Center
+                                                                                )
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                    Spacer(modifier = Modifier.height(16.dp))
+                                                                    Row(
+                                                                        modifier = Modifier.fillMaxWidth(),
+                                                                        horizontalArrangement = Arrangement.SpaceBetween
                                                                     ) {
-                                                                        AsyncImage(
-                                                                            model = photoUri,
-                                                                            contentDescription = "Фото варіант $page",
-                                                                            modifier = Modifier
-                                                                                .fillMaxSize()
-                                                                                .graphicsLayer(
-                                                                                    scaleX = scale,
-                                                                                    scaleY = scale,
-                                                                                    translationX = offsetX,
-                                                                                    translationY = offsetY
-                                                                                ),
-                                                                            contentScale = ContentScale.Fit
+                                                                        TextButton(onClick = {
+                                                                            isEditing = false
+                                                                            rootFocusRequester.requestFocus()
+                                                                            keyboardController?.hide()
+                                                                        }) {
+                                                                            Text("Скасувати")
+                                                                        }
+                                                                        Button(
+                                                                            onClick = {
+                                                                                viewModel.updateProductDetails(nameInput, pluInput, dateInput, groupInput)
+                                                                                isEditing = false
+                                                                                rootFocusRequester.requestFocus()
+                                                                                keyboardController?.hide()
+                                                                            }
+                                                                        ) {
+                                                                            Text("Зберегти зміни")
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        } else {
+                                                            ExpandableSystemDataCard(
+                                                                product = product,
+                                                                showEditButton = productsToShow.size == 1,
+                                                                initiallyExpanded = productsToShow.size > 1,
+                                                                onEditClick = { isEditing = true }
+                                                            )
+                                                        }
+
+                                                        Spacer(modifier = Modifier.height(16.dp))
+
+                                                        // КАРТКА ЕТИКЕТКИ: Центрована, максимальна ширина 420.dp
+                                                        Box(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Card(
+                                                                modifier = Modifier
+                                                                    .widthIn(max = 420.dp)
+                                                                    .fillMaxWidth(),
+                                                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                                                border = BorderStroke(2.dp, Color.Black),
+                                                                shape = RoundedCornerShape(8.dp)
+                                                            ) {
+                                                                Column(
+                                                                    modifier = Modifier.padding(16.dp),
+                                                                    horizontalAlignment = Alignment.CenterHorizontally
+                                                                ) {
+                                                                    if (isCardEditMode) {
+                                                                        Row(
+                                                                            modifier = Modifier.fillMaxWidth(),
+                                                                            horizontalArrangement = Arrangement.End
+                                                                        ) {
+                                                                            IconButton(
+                                                                                onClick = { showLayoutSettings = true },
+                                                                                modifier = Modifier.size(32.dp)
+                                                                            ) {
+                                                                                Icon(Icons.Default.Settings, "Налаштувати макет", tint = Color.Gray)
+                                                                            }
+                                                                        }
+                                                                    }
+
+                                                                    val displayName = if (isLabelNameCaps) {
+                                                                        product.name.ifEmpty { "БЕЗ НАЗВИ" }.uppercase()
+                                                                    } else {
+                                                                        product.name.ifEmpty { "Без назви" }
+                                                                    }
+
+                                                                    Text(
+                                                                        text = displayName,
+                                                                        style = MaterialTheme.typography.titleLarge.copy(
+                                                                            fontWeight = FontWeight.Black,
+                                                                            fontSize = labelNameSize.sp,
+                                                                            lineHeight = labelLineHeight.sp
+                                                                        ),
+                                                                        color = Color.Black,
+                                                                        textAlign = TextAlign.Center,
+                                                                        modifier = Modifier.fillMaxWidth()
+                                                                    )
+
+                                                                    Spacer(modifier = Modifier.height(16.dp))
+
+                                                                    if (product.imageHistory.isNotEmpty()) {
+                                                                        val initialPage = product.imageHistory.indexOf(product.imagePath).coerceAtLeast(0)
+                                                                        val pagerState = rememberPagerState(
+                                                                            initialPage = initialPage,
+                                                                            pageCount = { product.imageHistory.size }
                                                                         )
 
-                                                                        if (isZoomMode) {
+                                                                        LaunchedEffect(product.imagePath, product.imageHistory.size) {
+                                                                            val targetPage = product.imageHistory.indexOf(product.imagePath).coerceAtLeast(0)
+                                                                            if (pagerState.currentPage != targetPage) {
+                                                                                pagerState.animateScrollToPage(targetPage)
+                                                                            }
+                                                                        }
+
+                                                                        HorizontalPager(
+                                                                            state = pagerState,
+                                                                            modifier = Modifier.fillMaxWidth().height(380.dp),
+                                                                            userScrollEnabled = true
+                                                                        ) { page ->
+                                                                            val photoUri = product.imageHistory[page]
+                                                                            val savedTransform = remember(photoUri) { getImageTransformLocally(context, photoUri) }
+                                                                            var scale by remember(photoUri) { mutableFloatStateOf(savedTransform.first) }
+                                                                            var offsetX by remember(photoUri) { mutableFloatStateOf(savedTransform.second) }
+                                                                            var offsetY by remember(photoUri) { mutableFloatStateOf(savedTransform.third) }
+                                                                            var isZoomMode by remember { mutableStateOf(false) }
+
                                                                             Box(
                                                                                 modifier = Modifier
                                                                                     .fillMaxSize()
-                                                                                    .background(Color.Black.copy(alpha = 0.5f))
-                                                                            )
-                                                                            Text(
-                                                                                "Режим налаштування (Зумуйте двома пальцями)",
-                                                                                color = Color.White,
-                                                                                fontWeight = FontWeight.Bold,
-                                                                                modifier = Modifier
-                                                                                    .align(Alignment.TopCenter)
-                                                                                    .padding(top = 16.dp)
-                                                                            )
-                                                                            IconButton(
-                                                                                onClick = {
-                                                                                    saveImageTransformLocally(context, photoUri, scale, offsetX, offsetY)
-                                                                                    isZoomMode = false
-                                                                                },
-                                                                                modifier = Modifier
-                                                                                    .align(Alignment.BottomEnd)
-                                                                                    .padding(16.dp)
-                                                                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
-                                                                                    .size(48.dp)
-                                                                            ) {
-                                                                                Icon(Icons.Default.Check, "Зберегти", tint = Color.White)
-                                                                            }
-                                                                            IconButton(
-                                                                                onClick = {
-                                                                                    val orig = getImageTransformLocally(context, photoUri)
-                                                                                    scale = orig.first
-                                                                                    offsetX = orig.second
-                                                                                    offsetY = orig.third
-                                                                                    isZoomMode = false
-                                                                                },
-                                                                                modifier = Modifier
-                                                                                    .align(Alignment.BottomStart)
-                                                                                    .padding(16.dp)
-                                                                                    .background(Color.Gray, CircleShape)
-                                                                                    .size(48.dp)
-                                                                            ) {
-                                                                                Icon(Icons.Default.Close, "Скасувати", tint = Color.White)
-                                                                            }
-                                                                        }
-
-                                                                        if (!isZoomMode) {
-                                                                            if (isCardEditMode && productsToShow.size == 1) {
-                                                                                IconButton(
-                                                                                    onClick = {
-                                                                                        val options = CropImageContractOptions(Uri.parse(photoUri), CropImageOptions(
-                                                                                            fixAspectRatio = false,
-                                                                                            imageSourceIncludeCamera = false,
-                                                                                            outputCompressFormat = Bitmap.CompressFormat.PNG,
-                                                                                            borderLineColor = android.graphics.Color.BLACK,
-                                                                                            borderCornerColor = android.graphics.Color.BLACK,
-                                                                                            guidelinesColor = android.graphics.Color.BLACK
-                                                                                        ))
-                                                                                        imageCropLauncher.launch(options)
+                                                                                    .background(Color.White)
+                                                                                    .clip(RoundedCornerShape(8.dp))
+                                                                                    .pointerInput(isZoomMode) {
+                                                                                        if (isZoomMode) {
+                                                                                            detectTransformGestures { _, pan, zoom, _ ->
+                                                                                                scale = (scale * zoom).coerceIn(0.3f, 5f)
+                                                                                                val maxX = (size.width * kotlin.math.abs(scale - 1)) / 2
+                                                                                                val maxY = (size.height * kotlin.math.abs(scale - 1)) / 2
+                                                                                                offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+                                                                                                offsetY = (offsetY + pan.y).coerceIn(-maxY, maxY)
+                                                                                            }
+                                                                                        } else {
+                                                                                            detectTapGestures(onLongPress = { isZoomMode = true })
+                                                                                        }
                                                                                     },
-                                                                                    modifier = Modifier
-                                                                                        .align(Alignment.TopStart)
-                                                                                        .padding(8.dp)
-                                                                                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                                                                                        .size(36.dp)
-                                                                                ) {
-                                                                                    Icon(Icons.Default.Edit, contentDescription = "Кадрувати", tint = Color.White, modifier = Modifier.size(20.dp))
-                                                                                }
-                                                                            }
-                                                                            if (photoUri == product.imagePath) {
-                                                                                Surface(
-                                                                                    color = Color.Black.copy(alpha = 0.6f),
-                                                                                    shape = RoundedCornerShape(4.dp),
-                                                                                    modifier = Modifier.padding(8.dp).align(Alignment.TopEnd)
-                                                                                ) {
-                                                                                    Text("Основне", color = Color.White, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                }
-
-                                                                if (isCardEditMode && productsToShow.size == 1) {
-                                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                                    Row(
-                                                                        modifier = Modifier.wrapContentHeight().fillMaxWidth(),
-                                                                        horizontalArrangement = Arrangement.Center
-                                                                    ) {
-                                                                        repeat(product.imageHistory.size) { iteration ->
-                                                                            val color = if (pagerState.currentPage == iteration) Color.DarkGray else Color.LightGray
-                                                                            Box(modifier = Modifier.padding(2.dp).clip(CircleShape).background(color).size(8.dp))
-                                                                        }
-                                                                    }
-
-                                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                                    val currentPagerPhoto = product.imageHistory[pagerState.currentPage]
-                                                                    Row(
-                                                                        modifier = Modifier.fillMaxWidth(),
-                                                                        horizontalArrangement = Arrangement.SpaceEvenly,
-                                                                        verticalAlignment = Alignment.CenterVertically
-                                                                    ) {
-                                                                        if (currentPagerPhoto != product.imagePath) {
-                                                                            Button(
-                                                                                onClick = { viewModel.setPrimaryImage(currentPagerPhoto) },
-                                                                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                                                                                contentAlignment = Alignment.Center
                                                                             ) {
-                                                                                Icon(Icons.Default.Check, null, modifier = Modifier.size(18.dp))
-                                                                                Spacer(modifier = Modifier.width(8.dp))
-                                                                                Text("Зберегти як основну")
+                                                                                AsyncImage(
+                                                                                    model = photoUri,
+                                                                                    contentDescription = "Фото варіант $page",
+                                                                                    modifier = Modifier
+                                                                                        .fillMaxSize()
+                                                                                        .graphicsLayer(
+                                                                                            scaleX = scale,
+                                                                                            scaleY = scale,
+                                                                                            translationX = offsetX,
+                                                                                            translationY = offsetY
+                                                                                        ),
+                                                                                    contentScale = ContentScale.Fit
+                                                                                )
+
+                                                                                if (isZoomMode) {
+                                                                                    Box(
+                                                                                        modifier = Modifier
+                                                                                            .fillMaxSize()
+                                                                                            .background(Color.Black.copy(alpha = 0.5f))
+                                                                                    )
+                                                                                    Text(
+                                                                                        "Режим налаштування (Зумуйте двома пальцями)",
+                                                                                        color = Color.White,
+                                                                                        fontWeight = FontWeight.Bold,
+                                                                                        modifier = Modifier
+                                                                                            .align(Alignment.TopCenter)
+                                                                                            .padding(top = 16.dp)
+                                                                                    )
+                                                                                    IconButton(
+                                                                                        onClick = {
+                                                                                            saveImageTransformLocally(context, photoUri, scale, offsetX, offsetY)
+                                                                                            isZoomMode = false
+                                                                                        },
+                                                                                        modifier = Modifier
+                                                                                            .align(Alignment.BottomEnd)
+                                                                                            .padding(16.dp)
+                                                                                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                                                                            .size(48.dp)
+                                                                                    ) {
+                                                                                        Icon(Icons.Default.Check, "Зберегти", tint = Color.White)
+                                                                                    }
+                                                                                    IconButton(
+                                                                                        onClick = {
+                                                                                            val orig = getImageTransformLocally(context, photoUri)
+                                                                                            scale = orig.first
+                                                                                            offsetX = orig.second
+                                                                                            offsetY = orig.third
+                                                                                            isZoomMode = false
+                                                                                        },
+                                                                                        modifier = Modifier
+                                                                                            .align(Alignment.BottomStart)
+                                                                                            .padding(16.dp)
+                                                                                            .background(Color.Gray, CircleShape)
+                                                                                            .size(48.dp)
+                                                                                    ) {
+                                                                                        Icon(Icons.Default.Close, "Скасувати", tint = Color.White)
+                                                                                    }
+                                                                                }
+
+                                                                                if (!isZoomMode) {
+                                                                                    if (isCardEditMode && productsToShow.size == 1) {
+                                                                                        IconButton(
+                                                                                            onClick = {
+                                                                                                val options = CropImageContractOptions(
+                                                                                                    Uri.parse(photoUri),
+                                                                                                    CropImageOptions(
+                                                                                                        fixAspectRatio = false,
+                                                                                                        imageSourceIncludeCamera = false,
+                                                                                                        outputCompressFormat = Bitmap.CompressFormat.PNG,
+                                                                                                        borderLineColor = android.graphics.Color.BLACK,
+                                                                                                        borderCornerColor = android.graphics.Color.BLACK,
+                                                                                                        guidelinesColor = android.graphics.Color.BLACK
+                                                                                                    )
+                                                                                                )
+                                                                                                imageCropLauncher.launch(options)
+                                                                                            },
+                                                                                            modifier = Modifier
+                                                                                                .align(Alignment.TopStart)
+                                                                                                .padding(8.dp)
+                                                                                                .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                                                                                                .size(36.dp)
+                                                                                        ) {
+                                                                                            Icon(Icons.Default.Edit, contentDescription = "Кадрувати", tint = Color.White, modifier = Modifier.size(20.dp))
+                                                                                        }
+                                                                                    }
+                                                                                    if (photoUri == product.imagePath) {
+                                                                                        Surface(
+                                                                                            color = Color.Black.copy(alpha = 0.6f),
+                                                                                            shape = RoundedCornerShape(4.dp),
+                                                                                            modifier = Modifier.padding(8.dp).align(Alignment.TopEnd)
+                                                                                        ) {
+                                                                                            Text("Основне", color = Color.White, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
+                                                                                        }
+                                                                                    }
+                                                                                }
                                                                             }
                                                                         }
-                                                                        TextButton(onClick = { showBottomSheet = true }) {
-                                                                            Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
-                                                                            Spacer(modifier = Modifier.width(8.dp))
-                                                                            Text("Додати варіант")
+
+                                                                        if (isCardEditMode && productsToShow.size == 1) {
+                                                                            Spacer(modifier = Modifier.height(8.dp))
+                                                                            Row(
+                                                                                modifier = Modifier.wrapContentHeight().fillMaxWidth(),
+                                                                                horizontalArrangement = Arrangement.Center
+                                                                            ) {
+                                                                                repeat(product.imageHistory.size) { iteration ->
+                                                                                    val color = if (pagerState.currentPage == iteration) Color.DarkGray else Color.LightGray
+                                                                                    Box(modifier = Modifier.padding(2.dp).clip(CircleShape).background(color).size(8.dp))
+                                                                                }
+                                                                            }
+
+                                                                            Spacer(modifier = Modifier.height(8.dp))
+                                                                            val currentPagerPhoto = product.imageHistory[pagerState.currentPage]
+                                                                            Row(
+                                                                                modifier = Modifier.fillMaxWidth(),
+                                                                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                                                                verticalAlignment = Alignment.CenterVertically
+                                                                            ) {
+                                                                                if (currentPagerPhoto != product.imagePath) {
+                                                                                    Button(
+                                                                                        onClick = { viewModel.setPrimaryImage(currentPagerPhoto) },
+                                                                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                                                                                    ) {
+                                                                                        Icon(Icons.Default.Check, null, modifier = Modifier.size(18.dp))
+                                                                                        Spacer(modifier = Modifier.width(8.dp))
+                                                                                        Text("Зберегти як основну")
+                                                                                    }
+                                                                                }
+                                                                                TextButton(onClick = { showBottomSheet = true }) {
+                                                                                    Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
+                                                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                                                    Text("Додати варіант")
+                                                                                }
+                                                                            }
+                                                                        }
+
+                                                                    } else {
+                                                                        Box(
+                                                                            modifier = Modifier
+                                                                                .fillMaxWidth()
+                                                                                .height(260.dp)
+                                                                                .background(Color(0xFFF0F0F0), RoundedCornerShape(8.dp))
+                                                                                .clickable {
+                                                                                    if (productsToShow.size == 1) showBottomSheet = true
+                                                                                },
+                                                                            contentAlignment = Alignment.Center
+                                                                        ) {
+                                                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                                                Text("Немає зображення", color = Color.Gray)
+                                                                                if (productsToShow.size == 1) {
+                                                                                    Spacer(modifier = Modifier.height(12.dp))
+                                                                                    Button(onClick = { showBottomSheet = true }) { Text("Додати фото") }
+                                                                                }
+                                                                            }
                                                                         }
                                                                     }
-                                                                }
 
+                                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                                    HorizontalDivider(color = Color.Black, thickness = 1.dp)
+                                                                    Spacer(modifier = Modifier.height(16.dp))
+
+                                                                    val displayBarcode = remember(product.barcode, activePrefixes) {
+                                                                        val code = product.barcode
+                                                                        if (code.length <= 8 && activePrefixes.isNotEmpty()) {
+                                                                            val prefix = activePrefixes.first()
+                                                                            "$prefix$code" + "000000000"
+                                                                        } else {
+                                                                            code
+                                                                        }
+                                                                    }
+
+                                                                    val barcodeBitmap = remember(displayBarcode) { generateBarcodeBitmap(displayBarcode) }
+
+                                                                    if (barcodeBitmap != null) {
+                                                                        Image(
+                                                                            bitmap = barcodeBitmap,
+                                                                            contentDescription = "Штрих-код",
+                                                                            modifier = Modifier.fillMaxWidth().height(60.dp),
+                                                                            contentScale = ContentScale.Fit
+                                                                        )
+                                                                    }
+
+                                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                                    Text(
+                                                                        text = displayBarcode,
+                                                                        style = MaterialTheme.typography.titleMedium.copy(
+                                                                            fontWeight = FontWeight.Bold,
+                                                                            letterSpacing = 2.sp,
+                                                                            fontSize = labelBarcodeSize.sp
+                                                                        ),
+                                                                        color = Color.Black,
+                                                                        textAlign = TextAlign.Center,
+                                                                        modifier = Modifier.fillMaxWidth()
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                        Spacer(modifier = Modifier.height(32.dp))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else if (lastScannedBarcode != null) {
+                                        if (isCreating) {
+                                            Card(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                                            ) {
+                                                Column(modifier = Modifier.padding(16.dp)) {
+                                                    Text(
+                                                        text = "Новий товар (Код: $lastScannedBarcode)",
+                                                        style = MaterialTheme.typography.titleMedium
+                                                    )
+                                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        OutlinedTextField(
+                                                            value = newNameInput,
+                                                            onValueChange = { viewModel.updateNewNameInput(it) },
+                                                            label = { Text("Введіть назву для створення") },
+                                                            modifier = Modifier.weight(1f),
+                                                            maxLines = 3
+                                                        )
+                                                        Spacer(modifier = Modifier.width(8.dp))
+                                                        IconButton(
+                                                            onClick = {
+                                                                val file = File(context.filesDir, "smart_ocr_${UUID.randomUUID()}.jpg")
+                                                                smartOcrFile = file
+                                                                val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
+                                                                smartOcrCameraLauncher.launch(uri)
+                                                            },
+                                                            modifier = Modifier
+                                                                .size(56.dp)
+                                                                .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp))
+                                                        ) {
+                                                            if (isMagicScanning) {
+                                                                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                                                             } else {
-                                                                Box(
-                                                                    modifier = Modifier
-                                                                        .fillMaxWidth()
-                                                                        .height(260.dp)
-                                                                        .background(Color(0xFFF0F0F0), RoundedCornerShape(8.dp))
-                                                                        .clickable {
-                                                                            if (productsToShow.size == 1) showBottomSheet = true
-                                                                        },
-                                                                    contentAlignment = Alignment.Center
-                                                                ) {
-                                                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                                        Text("Немає зображення", color = Color.Gray)
-                                                                        if (productsToShow.size == 1) {
-                                                                            Spacer(modifier = Modifier.height(12.dp))
-                                                                            Button(onClick = { showBottomSheet = true }) { Text("Додати фото") }
-                                                                        }
-                                                                    }
-                                                                }
+                                                                Icon(Icons.Default.Edit, "Розпізнати текст", tint = MaterialTheme.colorScheme.onPrimaryContainer)
                                                             }
-
-                                                            Spacer(modifier = Modifier.height(8.dp))
-                                                            HorizontalDivider(color = Color.Black, thickness = 1.dp)
-                                                            Spacer(modifier = Modifier.height(16.dp))
-
-                                                            val displayBarcode = remember(product.barcode, activePrefixes) {
-                                                                val code = product.barcode
-                                                                if (code.length <= 8 && activePrefixes.isNotEmpty()) {
-                                                                    val prefix = activePrefixes.first()
-                                                                    "$prefix$code" + "000000000"
-                                                                } else { code }
+                                                        }
+                                                    }
+                                                    Spacer(modifier = Modifier.height(16.dp))
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                    ) {
+                                                        TextButton(onClick = { viewModel.clearCurrentProduct() }) {
+                                                            Text("Скасувати")
+                                                        }
+                                                        Button(
+                                                            onClick = {
+                                                                viewModel.createNewProduct(lastScannedBarcode!!, newNameInput)
+                                                                rootFocusRequester.requestFocus()
+                                                                keyboardController?.hide()
                                                             }
-
-                                                            val barcodeBitmap = remember(displayBarcode) { generateBarcodeBitmap(displayBarcode) }
-
-                                                            if (barcodeBitmap != null) {
-                                                                Image(
-                                                                    bitmap = barcodeBitmap,
-                                                                    contentDescription = "Штрих-код",
-                                                                    modifier = Modifier.fillMaxWidth().height(60.dp),
-                                                                    contentScale = ContentScale.Fit
-                                                                )
-                                                            }
-
-                                                            Spacer(modifier = Modifier.height(4.dp))
-                                                            Text(
-                                                                text = displayBarcode,
-                                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                                    fontWeight = FontWeight.Bold,
-                                                                    letterSpacing = 2.sp,
-                                                                    fontSize = labelBarcodeSize.sp
-                                                                ),
-                                                                color = Color.Black,
-                                                                textAlign = TextAlign.Center,
-                                                                modifier = Modifier.fillMaxWidth()
+                                                        ) {
+                                                            Text("Створити і зберегти")
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            // 1. Статус по центру екрана
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxWidth(),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                    Surface(
+                                                        modifier = Modifier.size(80.dp),
+                                                        shape = CircleShape,
+                                                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+                                                    ) {
+                                                        Box(contentAlignment = Alignment.Center) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.Search,
+                                                                contentDescription = null,
+                                                                tint = MaterialTheme.colorScheme.error,
+                                                                modifier = Modifier.size(36.dp)
                                                             )
                                                         }
                                                     }
+                                                    Spacer(modifier = Modifier.height(16.dp))
+                                                    Text(
+                                                        text = "Товар не знайдено",
+                                                        color = MaterialTheme.colorScheme.error,
+                                                        style = MaterialTheme.typography.titleLarge,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                    Surface(
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                                    ) {
+                                                        Text(
+                                                            text = "Код: $lastScannedBarcode",
+                                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
                                                 }
-                                                Spacer(modifier = Modifier.height(32.dp))
                                             }
-                                        }
-                                    }
-                                }
-                            } else {
-                                if (lastScannedBarcode != null && !isMagicScanning) {
-                                    if (isCreating) {
-                                        Card(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-                                        ) {
-                                            Column(modifier = Modifier.padding(16.dp)) {
-                                                Text(
-                                                    text = "Новий товар (Код: $lastScannedBarcode)",
-                                                    style = MaterialTheme.typography.titleMedium
-                                                )
+
+                                            // 2. Адаптивні кнопки внизу (стовпчик на телефоні, рядок на Redmi Pad)
+                                            Column(
+                                                modifier = Modifier
+                                                    .widthIn(max = 640.dp)
+                                                    .fillMaxWidth()
+                                                    .padding(bottom = 4.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                if (showCreateNewBtn || showScanAnotherBtn) {
+                                                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                                        val isTabletWidth = maxWidth >= 520.dp
+
+                                                        val createBtn: @Composable (Modifier) -> Unit = { btnModifier ->
+                                                            Button(
+                                                                onClick = { viewModel.setIsCreating(true) },
+                                                                modifier = btnModifier.height(56.dp),
+                                                                shape = RoundedCornerShape(16.dp),
+                                                                elevation = ButtonDefaults.buttonElevation(
+                                                                    defaultElevation = 3.dp,
+                                                                    pressedElevation = 1.dp
+                                                                ),
+                                                                colors = ButtonDefaults.buttonColors(
+                                                                    containerColor = MaterialTheme.colorScheme.primary,
+                                                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                                                )
+                                                            ) {
+                                                                Icon(Icons.Default.Add, null, modifier = Modifier.size(22.dp))
+                                                                Spacer(modifier = Modifier.width(8.dp))
+                                                                Text("Створити новий товар", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                                            }
+                                                        }
+
+                                                        val scanAnotherBtn: @Composable (Modifier) -> Unit = { btnModifier ->
+                                                            OutlinedButton(
+                                                                onClick = {
+                                                                    scanner.startScan().addOnSuccessListener { barcode ->
+                                                                        barcode.rawValue?.let { viewModel.processBarcode(it) }
+                                                                    }
+                                                                },
+                                                                modifier = btnModifier.height(56.dp),
+                                                                shape = RoundedCornerShape(16.dp),
+                                                                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary),
+                                                                colors = ButtonDefaults.outlinedButtonColors(
+                                                                    containerColor = MaterialTheme.colorScheme.surface,
+                                                                    contentColor = MaterialTheme.colorScheme.primary
+                                                                )
+                                                            ) {
+                                                                Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(22.dp))
+                                                                Spacer(modifier = Modifier.width(8.dp))
+                                                                Text("Сканувати інший", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                                            }
+                                                        }
+
+                                                        if (isTabletWidth && showCreateNewBtn && showScanAnotherBtn) {
+                                                            Row(
+                                                                modifier = Modifier.fillMaxWidth(),
+                                                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                                            ) {
+                                                                createBtn(Modifier.weight(1f))
+                                                                scanAnotherBtn(Modifier.weight(1f))
+                                                            }
+                                                        } else {
+                                                            Column(
+                                                                modifier = Modifier.fillMaxWidth(),
+                                                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                                            ) {
+                                                                if (showCreateNewBtn) createBtn(Modifier.fillMaxWidth())
+                                                                if (showScanAnotherBtn) scanAnotherBtn(Modifier.fillMaxWidth())
+                                                            }
+                                                        }
+                                                    }
+                                                }
+
                                                 Spacer(modifier = Modifier.height(8.dp))
 
-                                                var isRecognizingText by remember { mutableStateOf(false) }
-
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    modifier = Modifier.fillMaxWidth()
+                                                TextButton(
+                                                    onClick = { viewModel.clearCurrentProduct() },
+                                                    shape = RoundedCornerShape(12.dp)
                                                 ) {
-                                                    OutlinedTextField(
-                                                        value = newNameInput,
-                                                        onValueChange = { viewModel.updateNewNameInput(it) },
-                                                        label = { Text("Введіть назву для створення") },
-                                                        modifier = Modifier.weight(1f),
-                                                        maxLines = 3
-                                                    )
-                                                    Spacer(modifier = Modifier.width(8.dp))
-                                                    IconButton(
-                                                        onClick = {
-                                                            val file = File(context.filesDir, "smart_ocr_${UUID.randomUUID()}.jpg")
-                                                            smartOcrFile = file
-                                                            val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
-                                                            smartOcrCameraLauncher.launch(uri)
-                                                        },
-                                                        modifier = Modifier
-                                                            .size(56.dp)
-                                                            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp))
-                                                    ) {
-                                                        if (isMagicScanning) {
-                                                            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                                                        } else {
-                                                            Icon(Icons.Default.Edit, "Розпізнати текст", tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                                                        }
-                                                    }
+                                                    Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text("Очистити і закрити", fontWeight = FontWeight.SemiBold)
                                                 }
-                                                Spacer(modifier = Modifier.height(16.dp))
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    TextButton(onClick = { viewModel.clearCurrentProduct() }) {
-                                                        Text("Скасувати")
-                                                    }
-                                                    Button(
-                                                        onClick = {
-                                                            viewModel.createNewProduct(lastScannedBarcode!!, newNameInput)
-                                                            rootFocusRequester.requestFocus()
-                                                            keyboardController?.hide()
-                                                        }
-                                                    ) {
-                                                        Text("Створити і зберегти")
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    } else {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Text(
-                                                text = "Товар не знайдено",
-                                                color = MaterialTheme.colorScheme.error,
-                                                style = MaterialTheme.typography.titleMedium
-                                            )
-                                            Text(text = "Код: $lastScannedBarcode", color = Color.Gray)
-                                            Spacer(modifier = Modifier.height(16.dp))
-                                            if (showCreateNewBtn) {
-                                                Button(
-                                                    onClick = { viewModel.setIsCreating(true) },
-                                                    modifier = Modifier.fillMaxWidth().height(50.dp)
-                                                ) {
-                                                    Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
-                                                    Spacer(modifier = Modifier.width(8.dp))
-                                                    Text("Створити новий товар")
-                                                }
-                                                if (showScanAnotherBtn) {
-                                                    Spacer(modifier = Modifier.height(12.dp))
-                                                }
-                                            }
-                                            if (showScanAnotherBtn) {
-                                                OutlinedButton(
-                                                    onClick = {
-                                                        scanner.startScan().addOnSuccessListener { barcode ->
-                                                            barcode.rawValue?.let { viewModel.processBarcode(it) }
-                                                        }
-                                                    },
-                                                    modifier = Modifier.fillMaxWidth().height(50.dp)
-                                                ) {
-                                                    Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(18.dp))
-                                                    Spacer(modifier = Modifier.width(8.dp))
-                                                    Text("Сканувати інший")
-                                                }
-                                            }
-                                            Spacer(modifier = Modifier.height(12.dp))
-                                            TextButton(onClick = { viewModel.clearCurrentProduct() }) {
-                                                Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text("Очистити і закрити")
                                             }
                                         }
                                     }
-                                } else if (!isMagicScanning) {
-                                    Text("Візьміть сканер і відскануйте етикетку", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
