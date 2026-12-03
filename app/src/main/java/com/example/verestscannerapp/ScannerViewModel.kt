@@ -1015,44 +1015,6 @@ class ScannerViewModel(application: Application, private val dao: ProductDao) : 
         }
     }
 
-    fun importDataFromJson(context: Context) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val jsonString = context.assets.open("products.json").bufferedReader().use { it.readText() }
-                val listType = object : TypeToken<List<JsonProduct>>() {}.type
-                val jsonProducts: List<JsonProduct> = Gson().fromJson(jsonString, listType)
-
-                jsonProducts.forEach { json ->
-                    updateOrInsertProduct(json)
-                }
-
-                setStatus("Імпорт успішно завершено!")
-            } catch (e: Exception) {
-                e.printStackTrace()
-                setStatus("Помилка імпорту")
-            }
-        }
-    }
-
-    fun importCustomJson(context: Context, uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val jsonString = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
-                val listType = object : TypeToken<List<JsonProduct>>() {}.type
-                val jsonProducts: List<JsonProduct> = Gson().fromJson(jsonString, listType)
-
-                jsonProducts.forEach { json ->
-                    updateOrInsertProduct(json)
-                }
-
-                setStatus("Імпортовано ${jsonProducts.size} товарів!")
-            } catch (e: Exception) {
-                e.printStackTrace()
-                setStatus("Помилка імпорту: ${e.message}")
-            }
-        }
-    }
-
     fun readExcelHeaders(context: Context, uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
             try {

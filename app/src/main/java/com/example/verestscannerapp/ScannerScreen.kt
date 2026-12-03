@@ -845,14 +845,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
 
                             NavigationDrawerItem(
                                 icon = { Icon(Icons.Default.ArrowDownward, null) },
-                                label = { Text("Імпорт JSON") },
-                                selected = false,
-                                onClick = { scope.launch { drawerState.close() }; viewModel.importDataFromJson(context) },
-                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                                colors = drawerItemColors
-                            )
-                            NavigationDrawerItem(
-                                icon = { Icon(Icons.Default.ArrowDownward, null) },
                                 label = { Text("Імпорт з Excel (.xlsx)") },
                                 selected = false,
                                 onClick = {
