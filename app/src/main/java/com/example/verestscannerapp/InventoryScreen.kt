@@ -118,7 +118,6 @@ fun InventoryScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var deleteConfirmationText by remember { mutableStateOf("") }
 
-    // Автопрокрутка під час перетягування виділення біля країв списку
     var autoScrollSpeed by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(autoScrollSpeed) {
@@ -992,7 +991,6 @@ fun InventoryScreen(
                 }
             } else {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    // Пошук індексу елемента під пальцем за координатами LazyVerticalGrid
                     fun findItemIndexAt(position: Offset): Int? {
                         val hitItem = gridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
                             position.x >= info.offset.x &&
@@ -1008,6 +1006,8 @@ fun InventoryScreen(
                             (position.x - cx) * (position.x - cx) + (position.y - cy) * (position.y - cy)
                         }?.index
                     }
+
+                    var ignoreNextCardClick by remember { mutableStateOf(false) }
 
                     LazyVerticalGrid(
                         state = gridState,
@@ -1026,6 +1026,7 @@ fun InventoryScreen(
                                         val list = currentProductsState
                                         if (idx != null && idx in list.indices) {
                                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            ignoreNextCardClick = true
                                             startIndex = idx
                                             lastHoveredIndex = idx
                                             initialSelectionSnapshot = currentSelectedBarcodesState
@@ -1040,6 +1041,7 @@ fun InventoryScreen(
                                     },
                                     onDrag = { change, _ ->
                                         change.consume()
+                                        ignoreNextCardClick = false
                                         val start = startIndex ?: return@detectDragGesturesAfterLongPress
                                         val list = currentProductsState
 
@@ -1087,6 +1089,17 @@ fun InventoryScreen(
                             val isSelected = product.barcode in selectedBarcodes
                             val hasPhoto = product.imagePath.isNotEmpty()
 
+                            val cardTitleColor = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            }
+                            val cardSubtitleColor = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+
                             val imageHeight = when (currentColumns) {
                                 1 -> 60.dp
                                 2 -> 110.dp
@@ -1099,6 +1112,10 @@ fun InventoryScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
+                                        if (ignoreNextCardClick) {
+                                            ignoreNextCardClick = false
+                                            return@clickable
+                                        }
                                         if (isSelectionMode) {
                                             selectedBarcodes = if (isSelected) {
                                                 selectedBarcodes - product.barcode
@@ -1121,7 +1138,8 @@ fun InventoryScreen(
                                         MaterialTheme.colorScheme.primaryContainer
                                     } else {
                                         MaterialTheme.colorScheme.surfaceVariant
-                                    }
+                                    },
+                                    contentColor = cardTitleColor
                                 )
                             ) {
                                 if (currentColumns > 1) {
@@ -1170,7 +1188,7 @@ fun InventoryScreen(
                                         Text(
                                             text = product.name.ifEmpty { "Без назви" },
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface,
+                                            color = cardTitleColor,
                                             style = MaterialTheme.typography.bodyMedium.copy(
                                                 fontSize = (MaterialTheme.typography.bodyMedium.fontSize.value * fontSizeScale).sp
                                             ),
@@ -1186,7 +1204,7 @@ fun InventoryScreen(
                                                 style = MaterialTheme.typography.bodySmall.copy(
                                                     fontSize = (MaterialTheme.typography.bodySmall.fontSize.value * fontSizeScale).sp
                                                 ),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = cardSubtitleColor,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -1237,7 +1255,7 @@ fun InventoryScreen(
                                             Text(
                                                 text = product.name.ifEmpty { "Без назви" },
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface,
+                                                color = cardTitleColor,
                                                 style = MaterialTheme.typography.bodyLarge.copy(
                                                     fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value * fontSizeScale).sp
                                                 ),
@@ -1254,7 +1272,7 @@ fun InventoryScreen(
                                                 Text(
                                                     text = product.barcode,
                                                     fontFamily = FontFamily.Monospace,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    color = cardSubtitleColor,
                                                     style = MaterialTheme.typography.bodyMedium.copy(
                                                         fontSize = (MaterialTheme.typography.bodyMedium.fontSize.value * fontSizeScale).sp
                                                     ),
