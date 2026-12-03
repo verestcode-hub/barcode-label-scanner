@@ -35,13 +35,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -70,6 +68,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -91,7 +91,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
-import androidx.compose.ui.res.painterResource
 
 fun saveBitmapToInternalStorage(context: Context, bitmap: Bitmap): String {
     val filename = "IMG_${UUID.randomUUID()}.png"
@@ -188,6 +187,7 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
     val isManualInputMode by viewModel.isManualInputMode.collectAsState()
     val newNameInput by viewModel.newNameInput.collectAsState()
     val activePrefixes by viewModel.customPrefixes.collectAsState()
+    val networkIcons by viewModel.networkIcons.collectAsState()
 
     val labelNameSize by viewModel.labelNameSize.collectAsState()
     val labelBarcodeSize by viewModel.labelBarcodeSize.collectAsState()
@@ -690,10 +690,20 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.primary
                                                 )
-                                                Text(
-                                                    text = "PLU: ${product.plu.ifEmpty { "Немає" }} | Клієнт: ${product.groupPlu.ifEmpty { "Немає" }}",
-                                                    style = MaterialTheme.typography.bodySmall
-                                                )
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    if (product.groupPlu.isNotBlank()) {
+                                                        NetworkAvatarBadge(
+                                                            networkName = product.groupPlu,
+                                                            iconValue = networkIcons[product.groupPlu.trim().lowercase()],
+                                                            size = 22.dp
+                                                        )
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                    }
+                                                    Text(
+                                                        text = "PLU: ${product.plu.ifEmpty { "Немає" }} | Клієнт: ${product.groupPlu.ifEmpty { "Немає" }}",
+                                                        style = MaterialTheme.typography.bodySmall
+                                                    )
+                                                }
                                                 Text(
                                                     text = "Код: ${product.barcode}",
                                                     style = MaterialTheme.typography.bodySmall,
@@ -1028,7 +1038,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                     }
                                 }
                             } else if (scannedProduct == null && lastScannedBarcode == null && conflictProducts.isEmpty()) {
-                                // Центр екрана — чистий індикатор сканера
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
@@ -1060,7 +1069,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                     }
                                 }
 
-                                // Нижня зона кнопок (стовпчик на телефоні, рядок на Redmi Pad)
                                 if (showScanButton || showMagicButton) {
                                     BoxWithConstraints(
                                         modifier = Modifier
@@ -1150,7 +1158,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                 ) {
                                     if (productsToShow.isNotEmpty()) {
 
-                                        // ГЛОБАЛЬНА КНОПКА СКАСУВАННЯ ТА ТЕКСТ (ТІЛЬКИ ДЛЯ ДЕКІЛЬКОХ КАРТОК)
                                         if (productsToShow.size > 1) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -1174,7 +1181,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                             }
                                         }
 
-                                        // РОЗУМНИЙ СКРОЛ: Вмикається ТІЛЬКИ якщо товарів 3 або більше
                                         val useScroll = productsToShow.size > 2
                                         val rowScrollState = rememberScrollState()
                                         val rowModifier = if (useScroll) {
@@ -1191,7 +1197,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                 key(product.barcode, product.plu) {
                                                     var isEditing by remember { mutableStateOf(false) }
 
-                                                    // Якщо скролу немає (1-2 товари) - вони ділять екран навпіл через weight(1f)
                                                     val columnModifier = if (useScroll) {
                                                         Modifier.width(380.dp)
                                                     } else {
@@ -1200,7 +1205,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
 
                                                     Column(modifier = columnModifier) {
 
-                                                        // ЛОГІКА КНОПОК
                                                         if (productsToShow.size > 1) {
                                                             Button(
                                                                 onClick = {
@@ -1283,6 +1287,15 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                                             label = { Text("Клієнт") },
                                                                             readOnly = expandedNetwork,
                                                                             modifier = Modifier.fillMaxWidth().menuAnchor(),
+                                                                            leadingIcon = {
+                                                                                if (groupInput.isNotBlank()) {
+                                                                                    NetworkAvatarBadge(
+                                                                                        networkName = groupInput,
+                                                                                        iconValue = networkIcons[groupInput.trim().lowercase()],
+                                                                                        size = 28.dp
+                                                                                    )
+                                                                                }
+                                                                            },
                                                                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedNetwork) },
                                                                             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
                                                                         )
@@ -1290,8 +1303,15 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                                             expanded = expandedNetwork,
                                                                             onDismissRequest = { expandedNetwork = false }
                                                                         ) {
-                                                                            networks.forEach { selectionOption ->
+                                                                            networks.sorted().forEach { selectionOption ->
                                                                                 DropdownMenuItem(
+                                                                                    leadingIcon = {
+                                                                                        NetworkAvatarBadge(
+                                                                                            networkName = selectionOption,
+                                                                                            iconValue = networkIcons[selectionOption.trim().lowercase()],
+                                                                                            size = 28.dp
+                                                                                        )
+                                                                                    },
                                                                                     text = { Text(selectionOption) },
                                                                                     onClick = {
                                                                                         groupInput = selectionOption
@@ -1329,6 +1349,7 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                         } else {
                                                             ExpandableSystemDataCard(
                                                                 product = product,
+                                                                networkIcon = networkIcons[product.groupPlu.trim().lowercase()],
                                                                 showEditButton = productsToShow.size == 1,
                                                                 initiallyExpanded = productsToShow.size > 1,
                                                                 onEditClick = { isEditing = true }
@@ -1337,7 +1358,7 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
 
                                                         Spacer(modifier = Modifier.height(16.dp))
 
-                                                        // КАРТКА ЕТИКЕТКИ: Центрована, максимальна ширина 420.dp
+                                                        // КАРТКА ЕТИКЕТКИ
                                                         Box(
                                                             modifier = Modifier.fillMaxWidth(),
                                                             contentAlignment = Alignment.Center
@@ -1699,7 +1720,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                 }
                                             }
                                         } else {
-                                            // 1. Статус по центру екрана
                                             Box(
                                                 modifier = Modifier
                                                     .weight(1f)
@@ -1737,7 +1757,7 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                             text = "Код: $lastScannedBarcode",
                                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                                             style = MaterialTheme.typography.bodyMedium,
-                                                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                                            fontFamily = FontFamily.Monospace,
                                                             fontWeight = FontWeight.SemiBold,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                                         )
@@ -1745,7 +1765,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                 }
                                             }
 
-                                            // 2. Адаптивні кнопки внизу (стовпчик на телефоні, рядок на Redmi Pad)
                                             Column(
                                                 modifier = Modifier
                                                     .widthIn(max = 640.dp)

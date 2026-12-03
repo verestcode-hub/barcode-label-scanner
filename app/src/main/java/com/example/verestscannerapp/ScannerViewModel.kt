@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -55,6 +56,7 @@ class ScannerViewModel(application: Application, private val dao: ProductDao) : 
     private val QUICK_GROUPS_COUNT_KEY = intPreferencesKey("quick_groups_count")
 
     private val NETWORKS_KEY = stringSetPreferencesKey("custom_networks")
+    private val NETWORK_ICONS_KEY = stringPreferencesKey("custom_network_icons")
 
     private val PREFIXES_KEY = stringSetPreferencesKey("custom_barcode_prefixes")
 
@@ -176,8 +178,18 @@ class ScannerViewModel(application: Application, private val dao: ProductDao) : 
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val customNetworks: StateFlow<Set<String>> = application.dataStore.data.map { prefs ->
-        prefs[NETWORKS_KEY] ?: setOf("Verest", "АТБ", "Сільпо", "Novus", "Аврора")
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), setOf("Verest", "АТБ", "Сільпо", "Novus", "Аврора"))
+        prefs[NETWORKS_KEY] ?: emptySet()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    val networkIcons: StateFlow<Map<String, String>> = application.dataStore.data.map { prefs ->
+        val raw = prefs[NETWORK_ICONS_KEY] ?: "{}"
+        try {
+            val type = object : TypeToken<Map<String, String>>() {}.type
+            Gson().fromJson<Map<String, String>>(raw, type) ?: emptyMap()
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     private val _scanInput = MutableStateFlow("")
     val scanInput: StateFlow<String> = _scanInput
@@ -191,11 +203,12 @@ class ScannerViewModel(application: Application, private val dao: ProductDao) : 
 
     val resolveWithDialog: StateFlow<Boolean> = application.dataStore.data.map { prefs ->
         prefs[RESOLVE_WITH_DIALOG_KEY] ?: false
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     fun setResolveWithDialog(useDialog: Boolean) = viewModelScope.launch {
         getApplication<Application>().dataStore.edit { it[RESOLVE_WITH_DIALOG_KEY] = useDialog }
     }
+
     private val _isCreating = MutableStateFlow(false)
     val isCreating: StateFlow<Boolean> = _isCreating
     fun setIsCreating(isCreating: Boolean) { _isCreating.value = isCreating }
@@ -275,10 +288,19 @@ class ScannerViewModel(application: Application, private val dao: ProductDao) : 
 
     fun addNetwork(network: String) = viewModelScope.launch {
         val trimmed = network.trim()
-        if (trimmed.isNotEmpty()) {
+        val clean = stripEmoji(trimmed)
+        val emoji = extractEmoji(trimmed)
+        if (clean.isNotEmpty()) {
             getApplication<Application>().dataStore.edit { prefs ->
                 val current = prefs[NETWORKS_KEY] ?: emptySet()
-                prefs[NETWORKS_KEY] = current + trimmed
+                prefs[NETWORKS_KEY] = current + clean
+                if (emoji.isNotEmpty()) {
+                    val icons = readIcons(prefs)
+                    if (icons[clean.lowercase()].isNullOrBlank()) {
+                        icons[clean.lowercase()] = emoji
+                        prefs[NETWORK_ICONS_KEY] = Gson().toJson(icons)
+                    }
+                }
             }
         }
     }
@@ -288,6 +310,83 @@ class ScannerViewModel(application: Application, private val dao: ProductDao) : 
             val current = prefs[NETWORKS_KEY] ?: emptySet()
             prefs[NETWORKS_KEY] = current - network
         }
+        setNetworkIcon(network, "")
+    }
+
+    fun setNetworkIcon(networkName: String, iconValue: String) = viewModelScope.launch(Dispatchers.IO) {
+        val key = networkName.trim().lowercase()
+        if (key.isEmpty()) return@launch
+        getApplication<Application>().dataStore.edit { prefs ->
+            val type = object : TypeToken<MutableMap<String, String>>() {}.type
+            val map: MutableMap<String, String> = try {
+                Gson().fromJson(prefs[NETWORK_ICONS_KEY] ?: "{}", type) ?: mutableMapOf()
+            } catch (e: Exception) {
+                mutableMapOf()
+            }
+            val oldVal = map[key]
+            if (oldVal != null && oldVal.startsWith("file://") && oldVal != iconValue) {
+                deleteInternalFile(oldVal)
+            }
+            if (iconValue.isBlank()) {
+                map.remove(key)
+            } else {
+                map[key] = iconValue.trim()
+            }
+            prefs[NETWORK_ICONS_KEY] = Gson().toJson(map)
+        }
+    }
+
+    fun saveNetworkImageFromUri(context: Context, uri: Uri, onSaved: (String) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val inputStream = context.contentResolver.openInputStream(uri) ?: return@launch
+                val dir = File(context.filesDir, "network_icons").apply { mkdirs() }
+                val outFile = File(dir, "NET_${System.currentTimeMillis()}.jpg")
+                FileOutputStream(outFile).use { fos ->
+                    inputStream.copyTo(fos)
+                }
+                inputStream.close()
+                val fileUri = Uri.fromFile(outFile).toString()
+                launch(Dispatchers.Main) { onSaved(fileUri) }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun renameNetwork(oldName: String, newName: String) = viewModelScope.launch {
+        val trimmedOld = oldName.trim()
+        val trimmedNew = newName.trim()
+        if (trimmedNew.isEmpty() || trimmedOld == trimmedNew) return@launch
+
+        val oldIcon = networkIcons.value[trimmedOld.lowercase()] ?: ""
+
+        getApplication<Application>().dataStore.edit { prefs ->
+            val current = prefs[NETWORKS_KEY] ?: emptySet()
+            val updated = current
+                .filterNot { it.equals(trimmedOld, ignoreCase = true) }
+                .toSet() + trimmedNew
+            prefs[NETWORKS_KEY] = updated
+        }
+
+        if (oldIcon.isNotEmpty() && !trimmedOld.equals(trimmedNew, ignoreCase = true)) {
+            setNetworkIcon(trimmedNew, oldIcon)
+            setNetworkIcon(trimmedOld, "")
+        }
+
+        val matchingProducts = dao.getAllProductsList().filter {
+            it.groupPlu.trim().equals(trimmedOld, ignoreCase = true)
+        }
+        matchingProducts.forEach { product ->
+            dao.insertProduct(
+                product.copy(
+                    groupPlu = trimmedNew,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+        }
+
+        setStatus("Клієнта перейменовано!")
     }
 
     fun addPrefix(prefix: String) = viewModelScope.launch {
@@ -299,6 +398,7 @@ class ScannerViewModel(application: Application, private val dao: ProductDao) : 
             }
         }
     }
+
     fun updateLabelSettings(nameSize: Float, barcodeSize: Float, isCaps: Boolean, lineHeight: Float) {
         viewModelScope.launch {
             getApplication<Application>().dataStore.edit { prefs ->
@@ -403,6 +503,174 @@ class ScannerViewModel(application: Application, private val dao: ProductDao) : 
             }
     }
 
+    // Емодзі / піктограми, які можуть бути вписані в назву групи
+    private val emojiRegex = Regex("[\\p{So}\\p{Sk}\\uFE0F\\u200D]+")
+
+    // "🔴🦜Ашан" -> "Ашан"
+    private fun stripEmoji(name: String): String {
+        val cleaned = name.replace(emojiRegex, "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        return cleaned.ifEmpty { name.trim() }
+    }
+
+    // "🔴🦜Ашан" -> "🔴🦜"
+    private fun extractEmoji(name: String): String =
+        emojiRegex.findAll(name).joinToString("") { it.value }.trim()
+
+    // Ключ для порівняння груп: без емодзі, пробілів, розділових знаків і регістру
+    private fun groupKey(name: String): String =
+        name.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "")
+
+    private fun readIcons(prefs: Preferences): MutableMap<String, String> {
+        val type = object : TypeToken<MutableMap<String, String>>() {}.type
+        return try {
+            Gson().fromJson(prefs[NETWORK_ICONS_KEY] ?: "{}", type) ?: mutableMapOf()
+        } catch (e: Exception) {
+            mutableMapOf()
+        }
+    }
+
+    // Повертає чисту назву клієнта зі списку (без емодзі).
+    // Якщо такого клієнта ще немає — додає його в список мереж
+    // (емодзі з назви стає його значком) і повертає чисту назву.
+    private suspend fun resolveGroupName(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return trimmed
+
+        val clean = stripEmoji(trimmed)
+        val emoji = extractEmoji(trimmed)
+        val key = groupKey(clean)
+        if (key.isEmpty()) return clean
+
+        val store = getApplication<Application>().dataStore
+
+        val found = (store.data.first()[NETWORKS_KEY] ?: emptySet())
+            .firstOrNull { groupKey(it) == key }
+        if (found != null) return found
+
+        var result = clean
+        store.edit { prefs ->
+            val current = prefs[NETWORKS_KEY] ?: emptySet()
+            val again = current.firstOrNull { groupKey(it) == key }
+            if (again != null) {
+                result = again
+            } else {
+                prefs[NETWORKS_KEY] = current + clean
+                if (emoji.isNotEmpty()) {
+                    val icons = readIcons(prefs)
+                    icons[clean.lowercase()] = emoji
+                    prefs[NETWORK_ICONS_KEY] = Gson().toJson(icons)
+                }
+            }
+        }
+        return result
+    }
+
+    // Одноразово наводить лад:
+    //  - прибирає емодзі з назв клієнтів (емодзі стає значком клієнта),
+    //  - зливає дублікати (Ашан / 🔴🦜Ашан),
+    //  - додає в список клієнтів групи з товарів, яких там ще немає,
+    //  - оновлює назву групи в усіх товарах.
+    fun normalizeExistingGroups() = viewModelScope.launch(Dispatchers.IO) {
+        val store = getApplication<Application>().dataStore
+        val products = dao.getAllProductsList()
+
+        val canonicalByKey = LinkedHashMap<String, String>()
+
+        store.edit { prefs ->
+            val oldNetworks = prefs[NETWORKS_KEY] ?: emptySet()
+            val icons = readIcons(prefs)
+
+            oldNetworks.sorted().forEach { old ->
+                val clean = stripEmoji(old)
+                val key = groupKey(clean)
+                if (key.isEmpty()) return@forEach
+
+                val canonical = canonicalByKey.getOrPut(key) { clean }
+
+                val oldIconKey = old.trim().lowercase()
+                val newIconKey = canonical.lowercase()
+                val oldIcon = icons[oldIconKey]
+                if (oldIconKey != newIconKey) icons.remove(oldIconKey)
+
+                if (icons[newIconKey].isNullOrBlank()) {
+                    val candidate = oldIcon?.takeIf { it.isNotBlank() } ?: extractEmoji(old)
+                    if (candidate.isNotBlank()) icons[newIconKey] = candidate
+                }
+            }
+
+            products.forEach { p ->
+                val clean = stripEmoji(p.groupPlu)
+                val key = groupKey(clean)
+                if (key.isEmpty()) return@forEach
+
+                if (!canonicalByKey.containsKey(key)) {
+                    canonicalByKey[key] = clean
+                    val emoji = extractEmoji(p.groupPlu)
+                    if (emoji.isNotEmpty() && icons[clean.lowercase()].isNullOrBlank()) {
+                        icons[clean.lowercase()] = emoji
+                    }
+                }
+            }
+
+            prefs[NETWORKS_KEY] = canonicalByKey.values.toSet()
+            prefs[NETWORK_ICONS_KEY] = Gson().toJson(icons)
+        }
+
+        val now = System.currentTimeMillis()
+        var changed = 0
+        products.forEach { p ->
+            if (p.groupPlu.isBlank()) return@forEach
+            val canonical = canonicalByKey[groupKey(stripEmoji(p.groupPlu))] ?: return@forEach
+            if (canonical != p.groupPlu) {
+                dao.insertProduct(p.copy(groupPlu = canonical, updatedAt = now))
+                changed++
+            }
+        }
+
+        setStatus("Оновлено товарів: $changed, груп у списку: ${canonicalByKey.size}")
+    }
+
+    // Переміщує ВСІ товари з однієї чи кількох груп в одну цільову групу
+    fun moveProductsToGroup(
+        sources: List<String>,
+        target: String,
+        deleteSources: Boolean
+    ) = viewModelScope.launch(Dispatchers.IO) {
+        val to = target.trim()
+        if (to.isEmpty()) return@launch
+
+        val from = sources
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals(to, ignoreCase = true) }
+        if (from.isEmpty()) return@launch
+
+        val now = System.currentTimeMillis()
+        val toMove = dao.getAllProductsList().filter { p ->
+            from.any { it.equals(p.groupPlu.trim(), ignoreCase = true) }
+        }
+        toMove.forEach { dao.insertProduct(it.copy(groupPlu = to, updatedAt = now)) }
+
+        _scannedProduct.value?.let { current ->
+            if (from.any { it.equals(current.groupPlu.trim(), ignoreCase = true) }) {
+                _scannedProduct.value = current.copy(groupPlu = to, updatedAt = now)
+            }
+        }
+
+        if (deleteSources) {
+            getApplication<Application>().dataStore.edit { prefs ->
+                val current = prefs[NETWORKS_KEY] ?: emptySet()
+                prefs[NETWORKS_KEY] = current
+                    .filterNot { n -> from.any { it.equals(n, ignoreCase = true) } }
+                    .toSet()
+            }
+            from.forEach { setNetworkIcon(it, "") }
+        }
+
+        setStatus("Переміщено ${toMove.size} товарів у «$to»")
+    }
+
     fun updateOrInsertProduct(newProductData: JsonProduct) {
         viewModelScope.launch {
             val isNameEmpty = newProductData.NAME.isNullOrBlank()
@@ -417,12 +685,13 @@ class ScannerViewModel(application: Application, private val dao: ProductDao) : 
                 ?: java.util.UUID.randomUUID().toString()
 
             val existing = dao.getProductByBarcode(barcodeValue)
+            val resolvedGroup = newProductData.F_GROUPPLU?.let { resolveGroupName(it) }
 
             if (existing != null) {
                 val updated = existing.copy(
                     name = newProductData.NAME?.takeIf { it.isNotBlank() } ?: existing.name,
                     plu = newProductData.NUM?.takeIf { it.isNotBlank() } ?: existing.plu,
-                    groupPlu = newProductData.F_GROUPPLU?.takeIf { it.isNotBlank() } ?: existing.groupPlu,
+                    groupPlu = resolvedGroup?.takeIf { it.isNotBlank() } ?: existing.groupPlu,
                     useByDate = newProductData.USEDBYDATE?.takeIf { it.isNotBlank() } ?: existing.useByDate
                 )
                 dao.insertProduct(updated)
@@ -431,7 +700,7 @@ class ScannerViewModel(application: Application, private val dao: ProductDao) : 
                     barcode = barcodeValue,
                     name = newProductData.NAME?.takeIf { it.isNotBlank() } ?: "Без назви",
                     plu = newProductData.NUM ?: "",
-                    groupPlu = newProductData.F_GROUPPLU ?: "",
+                    groupPlu = resolvedGroup ?: "",
                     useByDate = newProductData.USEDBYDATE ?: ""
                 )
                 dao.insertProduct(product)

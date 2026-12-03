@@ -78,6 +78,18 @@ enum class GroupSortMode(val label: String) {
     ALPHABETICAL("За алфавітом")
 }
 
+private fun findNetworkIcon(networkIcons: Map<String, String>, groupName: String): String? {
+    val trimmedLower = groupName.trim().lowercase()
+    networkIcons[trimmedLower]?.let { return it }
+
+    val normalizedTarget = trimmedLower.replace(Regex("[^\\p{L}\\p{N}]+"), "")
+    if (normalizedTarget.isEmpty()) return null
+
+    return networkIcons.entries.firstOrNull { (key, _) ->
+        key.replace(Regex("[^\\p{L}\\p{N}]+"), "") == normalizedTarget
+    }?.value
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun InventoryScreen(
@@ -100,6 +112,7 @@ fun InventoryScreen(
 ) {
     val products by viewModel.allProducts.collectAsState()
     val quickGroupsCount by viewModel.quickGroupsCount.collectAsState()
+    val networkIcons by viewModel.networkIcons.collectAsState()
     val haptics = LocalHapticFeedback.current
 
     var searchQuery by remember { mutableStateOf("") }
@@ -227,7 +240,6 @@ fun InventoryScreen(
         }
     }
 
-    // Шторка мультивибору ГРУП з перемикачем сортування
     if (showGroupSheet) {
         var groupSearchQuery by remember { mutableStateOf("") }
         val filteredGroups = remember(availableGroups, groupSearchQuery) {
@@ -352,6 +364,8 @@ fun InventoryScreen(
                             title = "Усі групи",
                             count = products.size,
                             selected = selectedGroups.isEmpty(),
+                            iconValue = null,
+                            showAvatar = false,
                             onClick = { selectedGroups = emptySet() }
                         )
                     }
@@ -362,6 +376,8 @@ fun InventoryScreen(
                             title = groupName,
                             count = count,
                             selected = isChecked,
+                            iconValue = findNetworkIcon(networkIcons, groupName),
+                            showAvatar = true,
                             onClick = { toggleGroupSelection(groupName) }
                         )
                     }
@@ -372,7 +388,6 @@ fun InventoryScreen(
         }
     }
 
-    // Шторка СОРТУВАННЯ товарів
     if (showSortSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSortSheet = false },
@@ -461,7 +476,6 @@ fun InventoryScreen(
         }
     }
 
-    // Шторка НАЛАШТУВАННЯ СІТКИ ТА ШВИДКИХ ФІЛЬТРІВ
     if (showGridSettings && !isSelectionMode) {
         ModalBottomSheet(
             onDismissRequest = { showGridSettings = false },
@@ -897,7 +911,7 @@ fun InventoryScreen(
                         }
                     }
 
-                    // Рядок 2: Кнопка списку всіх груп + налаштована кількість популярних груп
+                    // Рядок 2: Кнопка списку всіх груп + швидкі фільтри з іконками клієнтів
                     if (availableGroups.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(
@@ -960,6 +974,13 @@ fun InventoryScreen(
                                 FilterChip(
                                     selected = isGroupSelected,
                                     onClick = { toggleGroupSelection(groupName) },
+                                    leadingIcon = {
+                                        NetworkAvatarBadge(
+                                            networkName = groupName,
+                                            iconValue = findNetworkIcon(networkIcons, groupName),
+                                            size = 20.dp
+                                        )
+                                    },
                                     label = { Text("$groupName ($count)") },
                                     shape = RoundedCornerShape(12.dp),
                                     colors = FilterChipDefaults.filterChipColors(
@@ -1309,7 +1330,6 @@ fun InventoryScreen(
             }
         }
 
-        // Діалог підтвердження видалення в стилі Material 3 Expressive
         if (showDeleteDialog) {
             val productsToDelete = remember(products, selectedBarcodes) {
                 products.filter { it.barcode in selectedBarcodes }
@@ -1517,6 +1537,8 @@ private fun GroupOptionRow(
     title: String,
     count: Int,
     selected: Boolean,
+    iconValue: String? = null,
+    showAvatar: Boolean = false,
     onClick: () -> Unit
 ) {
     Surface(
@@ -1532,7 +1554,7 @@ private fun GroupOptionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -1540,7 +1562,14 @@ private fun GroupOptionRow(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                if (selected) {
+                if (showAvatar) {
+                    NetworkAvatarBadge(
+                        networkName = title,
+                        iconValue = iconValue,
+                        size = 30.dp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                } else if (selected) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
@@ -1559,8 +1588,18 @@ private fun GroupOptionRow(
                         MaterialTheme.colorScheme.onSurface
                     },
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
+                if (showAvatar && selected) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))

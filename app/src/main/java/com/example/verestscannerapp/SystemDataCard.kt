@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 fun ExpandableSystemDataCard(
     product: Product,
     onEditClick: () -> Unit,
+    networkIcon: String? = null,
     showEditButton: Boolean = true,
     initiallyExpanded: Boolean = false,
     modifier: Modifier = Modifier
@@ -47,7 +48,6 @@ fun ExpandableSystemDataCard(
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
 
-    // Кольори з поточної теми (Верест / Світла / Темна / Системна)
     val cardBg = MaterialTheme.colorScheme.surfaceVariant
     val cardBorder = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
     val tileBg = MaterialTheme.colorScheme.surface
@@ -75,7 +75,10 @@ fun ExpandableSystemDataCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.Info,
                         contentDescription = null,
@@ -89,6 +92,34 @@ fun ExpandableSystemDataCard(
                         fontWeight = FontWeight.Bold,
                         color = textPrimary
                     )
+
+                    if (!isExpanded && product.groupPlu.isNotBlank()) {
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = tileBg
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 4.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                NetworkAvatarBadge(
+                                    networkName = product.groupPlu,
+                                    iconValue = networkIcon,
+                                    size = 20.dp
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = product.groupPlu,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Icon(
@@ -158,18 +189,49 @@ fun ExpandableSystemDataCard(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Бейдж клієнта
+                    // Бейдж клієнта: спочатку підпис "Клієнт:", потім значок і назва
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = tileBg
                     ) {
-                        Text(
-                            text = "Клієнт: ${product.groupPlu.ifBlank { "Не вказано" }}",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = textPrimary
-                        )
+                        Row(
+                            modifier = Modifier.padding(
+                                start = 10.dp,
+                                end = 10.dp,
+                                top = 5.dp,
+                                bottom = 5.dp
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Клієнт:",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = textSecondary
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            if (product.groupPlu.isNotBlank()) {
+                                NetworkAvatarBadge(
+                                    networkName = product.groupPlu,
+                                    iconValue = networkIcon,
+                                    size = 22.dp
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = product.groupPlu,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = textPrimary
+                                )
+                            } else {
+                                Text(
+                                    text = "Не вказано",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = textPrimary
+                                )
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
