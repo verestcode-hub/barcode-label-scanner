@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.List
@@ -67,12 +68,16 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -148,6 +153,18 @@ fun generateBarcodeBitmap(barcodeValue: String): androidx.compose.ui.graphics.Im
     }
 }
 
+private fun resolveIconByGroupName(networkIcons: Map<String, String>, groupName: String): String? {
+    val trimmedLower = groupName.trim().lowercase()
+    networkIcons[trimmedLower]?.let { return it }
+
+    val normalizedTarget = trimmedLower.replace(Regex("[^\\p{L}\\p{N}]+"), "")
+    if (normalizedTarget.isEmpty()) return null
+
+    return networkIcons.entries.firstOrNull { (key, _) ->
+        key.replace(Regex("[^\\p{L}\\p{N}]+"), "") == normalizedTarget
+    }?.value
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScannerScreen(viewModel: ScannerViewModel) {
@@ -200,6 +217,7 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
     val rootFocusRequester = remember { FocusRequester() }
     val manualFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
 
     var showBottomSheet by remember { mutableStateOf(false) }
     var isMagicScanning by remember { mutableStateOf(false) }
@@ -694,7 +712,7 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                     if (product.groupPlu.isNotBlank()) {
                                                         NetworkAvatarBadge(
                                                             networkName = product.groupPlu,
-                                                            iconValue = networkIcons[product.groupPlu.trim().lowercase()],
+                                                            iconValue = resolveIconByGroupName(networkIcons, product.groupPlu),
                                                             size = 22.dp
                                                         )
                                                         Spacer(modifier = Modifier.width(6.dp))
@@ -1236,120 +1254,392 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                             }
                                                         }
 
-                                                        // СИСТЕМНІ ДАНІ
+                                                        // ОНОВЛЕНА КАРТКА РЕДАГУВАННЯ СИСТЕМНИХ ДАНИХ
                                                         if (isEditing) {
-                                                            Card(
+                                                            var nameInput by remember(product.barcode) { mutableStateOf(product.name) }
+                                                            var pluInput by remember(product.barcode) { mutableStateOf(product.plu) }
+                                                            var dateInput by remember(product.barcode) { mutableStateOf(product.useByDate) }
+                                                            var groupInput by remember(product.barcode) { mutableStateOf(product.groupPlu) }
+
+                                                            val networks by viewModel.customNetworks.collectAsState()
+                                                            var showClientPickerSheet by remember { mutableStateOf(false) }
+
+                                                            Surface(
                                                                 modifier = Modifier.fillMaxWidth(),
-                                                                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                                                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                                                shape = RoundedCornerShape(20.dp),
+                                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                                                             ) {
                                                                 Column(modifier = Modifier.padding(16.dp)) {
-                                                                    var nameInput by remember(product.barcode) { mutableStateOf(product.name) }
-                                                                    var pluInput by remember(product.barcode) { mutableStateOf(product.plu) }
-                                                                    var dateInput by remember(product.barcode) { mutableStateOf(product.useByDate) }
-                                                                    var groupInput by remember(product.barcode) { mutableStateOf(product.groupPlu) }
-
-                                                                    val networks by viewModel.customNetworks.collectAsState()
-                                                                    var expandedNetwork by remember { mutableStateOf(false) }
+                                                                    Row(
+                                                                        verticalAlignment = Alignment.CenterVertically,
+                                                                        modifier = Modifier.padding(bottom = 12.dp)
+                                                                    ) {
+                                                                        Icon(
+                                                                            imageVector = Icons.Default.Edit,
+                                                                            contentDescription = null,
+                                                                            tint = MaterialTheme.colorScheme.primary,
+                                                                            modifier = Modifier.size(18.dp)
+                                                                        )
+                                                                        Spacer(modifier = Modifier.width(8.dp))
+                                                                        Text(
+                                                                            text = "Редагування даних",
+                                                                            style = MaterialTheme.typography.titleSmall,
+                                                                            fontWeight = FontWeight.Bold,
+                                                                            color = MaterialTheme.colorScheme.primary
+                                                                        )
+                                                                    }
 
                                                                     OutlinedTextField(
                                                                         value = nameInput,
                                                                         onValueChange = { nameInput = it },
                                                                         label = { Text("Назва товару") },
+                                                                        singleLine = true,
+                                                                        shape = RoundedCornerShape(14.dp),
+                                                                        colors = OutlinedTextFieldDefaults.colors(
+                                                                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                                                            unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                                                                        ),
                                                                         modifier = Modifier.fillMaxWidth()
                                                                     )
-                                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                                    OutlinedTextField(
-                                                                        value = pluInput,
-                                                                        onValueChange = { pluInput = it },
-                                                                        label = { Text("Код PLU") },
-                                                                        modifier = Modifier.fillMaxWidth()
-                                                                    )
-                                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                                    OutlinedTextField(
-                                                                        value = dateInput,
-                                                                        onValueChange = { dateInput = it },
-                                                                        label = { Text("Термін придатності") },
-                                                                        modifier = Modifier.fillMaxWidth()
-                                                                    )
-                                                                    Spacer(modifier = Modifier.height(8.dp))
 
-                                                                    ExposedDropdownMenuBox(
-                                                                        expanded = expandedNetwork,
-                                                                        onExpandedChange = {
-                                                                            expandedNetwork = it
-                                                                            if (it) keyboardController?.hide()
-                                                                        }
+                                                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                                                    Row(
+                                                                        modifier = Modifier.fillMaxWidth(),
+                                                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                                                     ) {
                                                                         OutlinedTextField(
-                                                                            value = groupInput,
-                                                                            onValueChange = { groupInput = it },
-                                                                            label = { Text("Клієнт") },
-                                                                            readOnly = expandedNetwork,
-                                                                            modifier = Modifier.fillMaxWidth().menuAnchor(),
-                                                                            leadingIcon = {
+                                                                            value = pluInput,
+                                                                            onValueChange = { pluInput = it },
+                                                                            label = { Text("Код PLU") },
+                                                                            singleLine = true,
+                                                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                                            shape = RoundedCornerShape(14.dp),
+                                                                            colors = OutlinedTextFieldDefaults.colors(
+                                                                                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                                                                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                                                                            ),
+                                                                            modifier = Modifier.weight(1f)
+                                                                        )
+
+                                                                        OutlinedTextField(
+                                                                            value = dateInput,
+                                                                            onValueChange = { dateInput = it },
+                                                                            label = { Text("Термін (дн.)") },
+                                                                            singleLine = true,
+                                                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                                            shape = RoundedCornerShape(14.dp),
+                                                                            colors = OutlinedTextFieldDefaults.colors(
+                                                                                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                                                                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                                                                            ),
+                                                                            modifier = Modifier.weight(1f)
+                                                                        )
+                                                                    }
+
+                                                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                                                    // Клікабельна картка вибору клієнта (без випливаючої клавіатури)
+                                                                    Surface(
+                                                                        onClick = {
+                                                                            focusManager.clearFocus()
+                                                                            keyboardController?.hide()
+                                                                            showClientPickerSheet = true
+                                                                        },
+                                                                        modifier = Modifier.fillMaxWidth(),
+                                                                        shape = RoundedCornerShape(14.dp),
+                                                                        color = MaterialTheme.colorScheme.surface,
+                                                                        border = BorderStroke(
+                                                                            1.dp,
+                                                                            MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                                                                        )
+                                                                    ) {
+                                                                        Row(
+                                                                            modifier = Modifier
+                                                                                .fillMaxWidth()
+                                                                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                                                            verticalAlignment = Alignment.CenterVertically,
+                                                                            horizontalArrangement = Arrangement.SpaceBetween
+                                                                        ) {
+                                                                            Row(
+                                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                                modifier = Modifier.weight(1f)
+                                                                            ) {
                                                                                 if (groupInput.isNotBlank()) {
                                                                                     NetworkAvatarBadge(
                                                                                         networkName = groupInput,
-                                                                                        iconValue = networkIcons[groupInput.trim().lowercase()],
-                                                                                        size = 28.dp
+                                                                                        iconValue = resolveIconByGroupName(networkIcons, groupInput),
+                                                                                        size = 32.dp
+                                                                                    )
+                                                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                                                }
+                                                                                Column {
+                                                                                    Text(
+                                                                                        text = "Клієнт",
+                                                                                        style = MaterialTheme.typography.labelSmall,
+                                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                                                    )
+                                                                                    Text(
+                                                                                        text = groupInput.ifBlank { "Обрати клієнта..." },
+                                                                                        style = MaterialTheme.typography.bodyLarge,
+                                                                                        fontWeight = if (groupInput.isNotBlank()) FontWeight.SemiBold else FontWeight.Normal,
+                                                                                        color = if (groupInput.isNotBlank()) {
+                                                                                            MaterialTheme.colorScheme.onSurface
+                                                                                        } else {
+                                                                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                                                        },
+                                                                                        maxLines = 1,
+                                                                                        overflow = TextOverflow.Ellipsis
                                                                                     )
                                                                                 }
-                                                                            },
-                                                                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedNetwork) },
-                                                                            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
-                                                                        )
-                                                                        ExposedDropdownMenu(
-                                                                            expanded = expandedNetwork,
-                                                                            onDismissRequest = { expandedNetwork = false }
-                                                                        ) {
-                                                                            networks.sorted().forEach { selectionOption ->
-                                                                                DropdownMenuItem(
-                                                                                    leadingIcon = {
-                                                                                        NetworkAvatarBadge(
-                                                                                            networkName = selectionOption,
-                                                                                            iconValue = networkIcons[selectionOption.trim().lowercase()],
-                                                                                            size = 28.dp
-                                                                                        )
-                                                                                    },
-                                                                                    text = { Text(selectionOption) },
-                                                                                    onClick = {
-                                                                                        groupInput = selectionOption
-                                                                                        expandedNetwork = false
-                                                                                    }
-                                                                                )
                                                                             }
+
+                                                                            Icon(
+                                                                                imageVector = Icons.Default.ExpandMore,
+                                                                                contentDescription = "Обрати клієнта",
+                                                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                                            )
                                                                         }
                                                                     }
+
                                                                     Spacer(modifier = Modifier.height(16.dp))
+
                                                                     Row(
                                                                         modifier = Modifier.fillMaxWidth(),
-                                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                                                     ) {
-                                                                        TextButton(onClick = {
-                                                                            isEditing = false
-                                                                            rootFocusRequester.requestFocus()
-                                                                            keyboardController?.hide()
-                                                                        }) {
+                                                                        OutlinedButton(
+                                                                            onClick = {
+                                                                                isEditing = false
+                                                                                focusManager.clearFocus()
+                                                                                rootFocusRequester.requestFocus()
+                                                                                keyboardController?.hide()
+                                                                            },
+                                                                            modifier = Modifier
+                                                                                .weight(1f)
+                                                                                .height(46.dp),
+                                                                            shape = RoundedCornerShape(14.dp)
+                                                                        ) {
                                                                             Text("Скасувати")
                                                                         }
                                                                         Button(
                                                                             onClick = {
                                                                                 viewModel.updateProductDetails(nameInput, pluInput, dateInput, groupInput)
                                                                                 isEditing = false
+                                                                                focusManager.clearFocus()
                                                                                 rootFocusRequester.requestFocus()
                                                                                 keyboardController?.hide()
-                                                                            }
+                                                                            },
+                                                                            modifier = Modifier
+                                                                                .weight(1f)
+                                                                                .height(46.dp),
+                                                                            shape = RoundedCornerShape(14.dp)
                                                                         ) {
-                                                                            Text("Зберегти зміни")
+                                                                            Text("Зберегти зміни", fontWeight = FontWeight.Bold)
                                                                         }
+                                                                    }
+                                                                }
+                                                            }
+
+                                                            // Сучасний Bottom Sheet вибору клієнта з пошуком і швидким створенням
+                                                            if (showClientPickerSheet) {
+                                                                var clientSearch by remember { mutableStateOf("") }
+                                                                val sortedClients = remember(networks) { networks.toList().sorted() }
+                                                                val filteredClients = remember(sortedClients, clientSearch) {
+                                                                    if (clientSearch.isBlank()) {
+                                                                        sortedClients
+                                                                    } else {
+                                                                        sortedClients.filter {
+                                                                            it.contains(clientSearch, ignoreCase = true)
+                                                                        }
+                                                                    }
+                                                                }
+                                                                val trimmedQuery = clientSearch.trim()
+                                                                val canCreateNewClient = trimmedQuery.isNotEmpty() &&
+                                                                        sortedClients.none { it.equals(trimmedQuery, ignoreCase = true) }
+
+                                                                ModalBottomSheet(
+                                                                    onDismissRequest = { showClientPickerSheet = false },
+                                                                    containerColor = MaterialTheme.colorScheme.surface,
+                                                                    sheetMaxWidth = Dp.Unspecified
+                                                                ) {
+                                                                    Column(
+                                                                        modifier = Modifier
+                                                                            .fillMaxWidth()
+                                                                            .navigationBarsPadding()
+                                                                            .padding(horizontal = 20.dp, vertical = 8.dp)
+                                                                    ) {
+                                                                        Row(
+                                                                            modifier = Modifier
+                                                                                .fillMaxWidth()
+                                                                                .padding(bottom = 12.dp),
+                                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                                            verticalAlignment = Alignment.CenterVertically
+                                                                        ) {
+                                                                            Text(
+                                                                                text = "Оберіть клієнта",
+                                                                                style = MaterialTheme.typography.titleLarge,
+                                                                                fontWeight = FontWeight.Bold,
+                                                                                color = MaterialTheme.colorScheme.onSurface
+                                                                            )
+                                                                            if (groupInput.isNotBlank()) {
+                                                                                TextButton(
+                                                                                    onClick = {
+                                                                                        groupInput = ""
+                                                                                        showClientPickerSheet = false
+                                                                                    }
+                                                                                ) {
+                                                                                    Text(
+                                                                                        text = "Очистити",
+                                                                                        color = MaterialTheme.colorScheme.error
+                                                                                    )
+                                                                                }
+                                                                            }
+                                                                        }
+
+                                                                        OutlinedTextField(
+                                                                            value = clientSearch,
+                                                                            onValueChange = { clientSearch = it },
+                                                                            modifier = Modifier
+                                                                                .fillMaxWidth()
+                                                                                .padding(bottom = 12.dp),
+                                                                            placeholder = { Text("Пошук або назва нового клієнта...") },
+                                                                            leadingIcon = {
+                                                                                Icon(
+                                                                                    imageVector = Icons.Default.Search,
+                                                                                    contentDescription = null,
+                                                                                    tint = MaterialTheme.colorScheme.primary
+                                                                                )
+                                                                            },
+                                                                            trailingIcon = {
+                                                                                if (clientSearch.isNotEmpty()) {
+                                                                                    IconButton(onClick = { clientSearch = "" }) {
+                                                                                        Icon(Icons.Default.Close, contentDescription = "Очистити")
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            singleLine = true,
+                                                                            shape = RoundedCornerShape(16.dp),
+                                                                            colors = OutlinedTextFieldDefaults.colors(
+                                                                                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                                                                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                                                                            )
+                                                                        )
+
+                                                                        if (canCreateNewClient) {
+                                                                            Surface(
+                                                                                onClick = {
+                                                                                    viewModel.addNetwork(trimmedQuery)
+                                                                                    groupInput = trimmedQuery
+                                                                                    showClientPickerSheet = false
+                                                                                },
+                                                                                modifier = Modifier
+                                                                                    .fillMaxWidth()
+                                                                                    .padding(bottom = 8.dp),
+                                                                                shape = RoundedCornerShape(14.dp),
+                                                                                color = MaterialTheme.colorScheme.secondaryContainer
+                                                                            ) {
+                                                                                Row(
+                                                                                    modifier = Modifier
+                                                                                        .fillMaxWidth()
+                                                                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                                                                    verticalAlignment = Alignment.CenterVertically
+                                                                                ) {
+                                                                                    Icon(
+                                                                                        imageVector = Icons.Default.Add,
+                                                                                        contentDescription = null,
+                                                                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                                                                    )
+                                                                                    Spacer(modifier = Modifier.width(10.dp))
+                                                                                    Text(
+                                                                                        text = "Додати та обрати «$trimmedQuery»",
+                                                                                        style = MaterialTheme.typography.bodyMedium,
+                                                                                        fontWeight = FontWeight.Bold,
+                                                                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                                                    )
+                                                                                }
+                                                                            }
+                                                                        }
+
+                                                                        LazyColumn(
+                                                                            modifier = Modifier
+                                                                                .fillMaxWidth()
+                                                                                .heightIn(max = 380.dp),
+                                                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                                        ) {
+                                                                            items(filteredClients, key = { it }) { option ->
+                                                                                val isCurrent = option.equals(groupInput.trim(), ignoreCase = true)
+                                                                                Surface(
+                                                                                    onClick = {
+                                                                                        groupInput = option
+                                                                                        showClientPickerSheet = false
+                                                                                    },
+                                                                                    modifier = Modifier.fillMaxWidth(),
+                                                                                    shape = RoundedCornerShape(14.dp),
+                                                                                    color = if (isCurrent) {
+                                                                                        MaterialTheme.colorScheme.primaryContainer
+                                                                                    } else {
+                                                                                        MaterialTheme.colorScheme.surfaceVariant
+                                                                                    },
+                                                                                    border = if (isCurrent) {
+                                                                                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                                                                                    } else {
+                                                                                        null
+                                                                                    }
+                                                                                ) {
+                                                                                    Row(
+                                                                                        modifier = Modifier
+                                                                                            .fillMaxWidth()
+                                                                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                                                                        verticalAlignment = Alignment.CenterVertically,
+                                                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                                                    ) {
+                                                                                        Row(
+                                                                                            verticalAlignment = Alignment.CenterVertically,
+                                                                                            modifier = Modifier.weight(1f)
+                                                                                        ) {
+                                                                                            NetworkAvatarBadge(
+                                                                                                networkName = option,
+                                                                                                iconValue = resolveIconByGroupName(networkIcons, option),
+                                                                                                size = 34.dp
+                                                                                            )
+                                                                                            Spacer(modifier = Modifier.width(12.dp))
+                                                                                            Text(
+                                                                                                text = option,
+                                                                                                style = MaterialTheme.typography.bodyLarge,
+                                                                                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                                                                                color = if (isCurrent) {
+                                                                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                                                                } else {
+                                                                                                    MaterialTheme.colorScheme.onSurface
+                                                                                                },
+                                                                                                maxLines = 1,
+                                                                                                overflow = TextOverflow.Ellipsis
+                                                                                            )
+                                                                                        }
+
+                                                                                        if (isCurrent) {
+                                                                                            Icon(
+                                                                                                imageVector = Icons.Default.Check,
+                                                                                                contentDescription = null,
+                                                                                                tint = MaterialTheme.colorScheme.primary,
+                                                                                                modifier = Modifier.size(20.dp)
+                                                                                            )
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+
+                                                                        Spacer(modifier = Modifier.height(24.dp))
                                                                     }
                                                                 }
                                                             }
                                                         } else {
                                                             ExpandableSystemDataCard(
                                                                 product = product,
-                                                                networkIcon = networkIcons[product.groupPlu.trim().lowercase()],
+                                                                networkIcon = resolveIconByGroupName(networkIcons, product.groupPlu),
                                                                 showEditButton = productsToShow.size == 1,
                                                                 initiallyExpanded = productsToShow.size > 1,
                                                                 onEditClick = { isEditing = true }
