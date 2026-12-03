@@ -757,6 +757,7 @@
         val showMagicButton by viewModel.showMagicButton.collectAsState()
         val showCreateNewBtn by viewModel.showCreateNewBtn.collectAsState()
         val showScanAnotherBtn by viewModel.showScanAnotherBtn.collectAsState()
+        val quickGroupsCount by viewModel.quickGroupsCount.collectAsState()
 
         BackHandler {
             onBack()
@@ -822,6 +823,87 @@
             }
         }
 
+        val inventorySection: @Composable (Modifier) -> Unit = { sectionModifier ->
+            Column(modifier = sectionModifier) {
+                Text(
+                    text = "Екран інвентарю",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 12.dp, bottom = 8.dp, top = 12.dp)
+                )
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = settingsCardShape(SettingsItemPosition.SINGLE),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp)
+                            ) {
+                                Text(
+                                    text = "Швидкі фільтри груп",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (quickGroupsCount == 0) {
+                                        "Показувати лише кнопку «Групи»"
+                                    } else {
+                                        "Кількість популярних груп у рядку"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.surface
+                            ) {
+                                Text(
+                                    text = if (quickGroupsCount == 0) "Вимк." else "$quickGroupsCount",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Slider(
+                            value = quickGroupsCount.toFloat(),
+                            onValueChange = { viewModel.setQuickGroupsCount(it.toInt()) },
+                            valueRange = 0f..8f,
+                            steps = 7,
+                            colors = SliderDefaults.colors(
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                                activeTickColor = MaterialTheme.colorScheme.onPrimary,
+                                inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
         SettingsBaseScaffold("Інтерфейс", onBack) {
             Spacer(modifier = Modifier.height(4.dp))
 
@@ -829,6 +911,8 @@
                 homeSection(Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
                 cardSection(Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(8.dp))
+                inventorySection(Modifier.fillMaxWidth())
             }
 
             Spacer(modifier = Modifier.height(24.dp))
