@@ -42,10 +42,12 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -745,136 +747,229 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                     drawerState = drawerState,
                     drawerContent = {
                         ModalDrawerSheet(
-                            modifier = Modifier.width(300.dp),
+                            modifier = Modifier.width(310.dp),
                             drawerContainerColor = MaterialTheme.colorScheme.background
                         ) {
+                            val itemShape = RoundedCornerShape(14.dp)
+                            val itemPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
                             val drawerItemColors = NavigationDrawerItemDefaults.colors(
                                 unselectedIconColor = MaterialTheme.colorScheme.primary,
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
-                                unselectedTextColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                unselectedContainerColor = Color.Transparent
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                unselectedContainerColor = Color.Transparent,
+                                selectedContainerColor = Color.Transparent
                             )
 
-                            Spacer(Modifier.height(16.dp))
                             Text(
-                                "Меню",
-                                modifier = Modifier.padding(16.dp),
+                                text = "Меню",
+                                modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 12.dp),
                                 style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
 
                             NavigationDrawerItem(
-                                icon = { Icon(Icons.Default.List, null) },
-                                label = { Text("Показати весь інвентар", fontWeight = FontWeight.Bold) },
+                                icon = { Icon(Icons.Default.List, contentDescription = null) },
+                                label = { Text("Показати весь інвентар", fontWeight = FontWeight.SemiBold) },
                                 selected = false,
+                                shape = itemShape,
                                 onClick = { scope.launch { drawerState.close() }; currentMainScreen = "INVENTORY" },
-                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                                modifier = Modifier.padding(itemPadding),
                                 colors = drawerItemColors
-                            )
-                            NavigationDrawerItem(
-                                icon = { Icon(Icons.Default.Settings, null) },
-                                label = { Text("Налаштування", fontWeight = FontWeight.Bold) },
-                                selected = false,
-                                onClick = { scope.launch { drawerState.close() }; currentMainScreen = "SETTINGS" },
-                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                                colors = drawerItemColors
-                            )
-                            ListItem(
-                                headlineContent = { Text("Тема") },
-                                supportingContent = {
-                                    Text(
-                                        when (currentTheme) {
-                                            ThemeMode.SYSTEM -> "Системна"
-                                            ThemeMode.VEREST -> "Верест"
-                                            ThemeMode.LIGHT -> "Світла"
-                                            ThemeMode.DARK -> "Темна"
-                                        }
-                                    )
-                                },
-                                colors = ListItemDefaults.colors(
-                                    containerColor = Color.Transparent,
-                                    headlineColor = MaterialTheme.colorScheme.primary,
-                                    supportingColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                                ),
-                                modifier = Modifier.clickable { showThemeDialog = true }
                             )
 
-                            ListItem(
-                                headlineContent = { Text("Режим редагування", fontWeight = FontWeight.Bold) },
-                                supportingContent = { Text("Кнопки макета та фотографій") },
-                                trailingContent = {
+                            NavigationDrawerItem(
+                                icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                                label = { Text("Налаштування", fontWeight = FontWeight.SemiBold) },
+                                selected = false,
+                                shape = itemShape,
+                                onClick = { scope.launch { drawerState.close() }; currentMainScreen = "SETTINGS" },
+                                modifier = Modifier.padding(itemPadding),
+                                colors = drawerItemColors
+                            )
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                            )
+
+                            Surface(
+                                onClick = { showThemeDialog = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                                shape = itemShape,
+                                color = Color.Transparent
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Palette,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(14.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Тема",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = when (currentTheme) {
+                                                ThemeMode.SYSTEM -> "Системна"
+                                                ThemeMode.VEREST -> "Верест"
+                                                ThemeMode.LIGHT -> "Світла"
+                                                ThemeMode.DARK -> "Темна"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+
+                            Surface(
+                                onClick = { isCardEditMode = !isCardEditMode },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                                shape = itemShape,
+                                color = Color.Transparent
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(14.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Режим редагування",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "Макет і фото картки",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Switch(
                                         checked = isCardEditMode,
                                         onCheckedChange = { isCardEditMode = it }
                                     )
-                                },
-                                colors = ListItemDefaults.colors(
-                                    containerColor = Color.Transparent,
-                                    headlineColor = MaterialTheme.colorScheme.primary,
-                                    supportingColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                                ),
-                                modifier = Modifier.clickable { isCardEditMode = !isCardEditMode }
-                            )
+                                }
+                            }
 
-                            ListItem(
-                                headlineContent = { Text("Діалог при збігах", fontWeight = FontWeight.Bold) },
-                                supportingContent = { Text("Запитувати, якщо кілька товарів") },
-                                trailingContent = {
+                            Surface(
+                                onClick = { viewModel.setResolveWithDialog(!resolveWithDialog) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                                shape = itemShape,
+                                color = Color.Transparent
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.FilterNone,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(14.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Діалог при збігах",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "Вибір серед дублів коду",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Switch(
                                         checked = resolveWithDialog,
                                         onCheckedChange = { viewModel.setResolveWithDialog(it) }
                                     )
-                                },
-                                colors = ListItemDefaults.colors(
-                                    containerColor = Color.Transparent,
-                                    headlineColor = MaterialTheme.colorScheme.primary,
-                                    supportingColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                                ),
-                                modifier = Modifier.clickable { viewModel.setResolveWithDialog(!resolveWithDialog) }
+                                }
+                            }
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
                             )
 
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
                             Text(
-                                "Дані",
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                style = MaterialTheme.typography.titleSmall,
+                                text = "Дані",
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
 
                             NavigationDrawerItem(
-                                icon = { Icon(Icons.Default.ArrowDownward, null) },
+                                icon = { Icon(Icons.Default.ArrowDownward, contentDescription = null) },
                                 label = { Text("Імпорт з Excel (.xlsx)") },
                                 selected = false,
+                                shape = itemShape,
                                 onClick = {
                                     scope.launch { drawerState.close() }
                                     excelPickerLauncher.launch("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                                 },
-                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                                modifier = Modifier.padding(itemPadding),
                                 colors = drawerItemColors
                             )
+
                             NavigationDrawerItem(
-                                icon = { Icon(Icons.Default.Share, null) },
+                                icon = { Icon(Icons.Default.Share, contentDescription = null) },
                                 label = { Text("Зробити бекап") },
                                 selected = false,
+                                shape = itemShape,
                                 onClick = {
                                     scope.launch { drawerState.close() }
                                     viewModel.exportBackup(context)
                                     scope.launch { delay(1000); viewModel.shareBackup(context) }
                                 },
-                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                                modifier = Modifier.padding(itemPadding),
                                 colors = drawerItemColors
                             )
+
                             NavigationDrawerItem(
-                                icon = { Icon(Icons.Default.Refresh, null) },
+                                icon = { Icon(Icons.Default.Refresh, contentDescription = null) },
                                 label = { Text("Відновити з бекапу") },
                                 selected = false,
+                                shape = itemShape,
                                 onClick = {
                                     scope.launch { drawerState.close() }
                                     backupPickerLauncher.launch(arrayOf("application/zip"))
                                 },
-                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                                modifier = Modifier.padding(itemPadding),
                                 colors = drawerItemColors
                             )
                         }
@@ -1246,7 +1341,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                             }
                                                         }
 
-                                                        // ОНОВЛЕНА КАРТКА РЕДАГУВАННЯ СИСТЕМНИХ ДАНИХ
                                                         if (isEditing) {
                                                             var nameInput by remember(product.barcode) { mutableStateOf(product.name) }
                                                             var pluInput by remember(product.barcode) { mutableStateOf(product.plu) }
@@ -1332,7 +1426,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
 
                                                                     Spacer(modifier = Modifier.height(10.dp))
 
-                                                                    // Клікабельна картка вибору клієнта (без випливаючої клавіатури)
                                                                     Surface(
                                                                         onClick = {
                                                                             focusManager.clearFocus()
@@ -1434,7 +1527,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
                                                                 }
                                                             }
 
-                                                            // Сучасний Bottom Sheet вибору клієнта з пошуком і швидким створенням
                                                             if (showClientPickerSheet) {
                                                                 var clientSearch by remember { mutableStateOf("") }
                                                                 val sortedClients = remember(networks) { networks.toList().sorted() }
@@ -1640,7 +1732,6 @@ fun ScannerScreen(viewModel: ScannerViewModel) {
 
                                                         Spacer(modifier = Modifier.height(16.dp))
 
-                                                        // КАРТКА ЕТИКЕТКИ
                                                         Box(
                                                             modifier = Modifier.fillMaxWidth(),
                                                             contentAlignment = Alignment.Center
